@@ -11,7 +11,7 @@ import { DEFAULT_MAPS_URL } from './Footer';
 import { AUTHORIZE_DATA_LABEL } from '../data/legal-copy';
 
 describe('ServicioTecnicoPage — Rediseño Ultra-Minimalista Estilo Apple Support & Soporte Híbrido de Video', () => {
-  const customWhatsappNumber = '573223652569';
+  const customWhatsappNumber = '573247349128';
 
   const renderComponent = (props = {}, whatsappNumber = customWhatsappNumber) => {
     return render(

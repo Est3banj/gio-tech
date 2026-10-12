@@ -15,7 +15,7 @@ vi.mock('../firebase', () => ({
   db: {},
 }))
 
-const DEFAULT_WHATSAPP_NUMBER = '573223652569'
+const DEFAULT_WHATSAPP_NUMBER = '573247349128'
 
 function WhatsappProbe() {
   const number = useWhatsappNumber()

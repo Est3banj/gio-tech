@@ -33,8 +33,8 @@ describe('AdminBusinessConfig Component', () => {
   const defaultProps = {
     nombreNegocio: 'GIO TECH',
     setNombreNegocio: mockSetNombreNegocio,
-    telefonoNegocio: '3223652569',
-    whatsappNegocio: '3223652569',
+    telefonoNegocio: '3247349128',
+    whatsappNegocio: '3247349128',
     emailNegocio: 'contacto@giotech.com',
     direccionNegocio: 'Cra. 32 #13 36, Puerto Asís, Putumayo',
     mapsUrlNegocio: 'https://maps.google.com/?q=Cra.+32',
@@ -112,8 +112,8 @@ describe('AdminBusinessConfig Component', () => {
       expect(configService.updateConfig).toHaveBeenCalledWith(
         expect.objectContaining({
           nombre: 'GIO TECH',
-          telefono: '3223652569',
-          whatsappNumber: '3223652569',
+          telefono: '3247349128',
+          whatsappNumber: '3247349128',
           direccion: 'Cra. 32 #13 36, Puerto Asís, Putumayo',
           theme: expect.objectContaining({
             enabled: true,

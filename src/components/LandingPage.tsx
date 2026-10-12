@@ -143,7 +143,7 @@ const LandingPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { products } = useProducts();
-  const phoneNumber = useWhatsappNumber() || "573223652569";
+  const phoneNumber = useWhatsappNumber() || "573247349128";
   const { opinions } = useOpinions();
 
   // En dev se puede simular el feed con /?mockReviews=1 (no existe en prod).

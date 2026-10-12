@@ -43,8 +43,8 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('./services/config.service', () => ({
   DEFAULT_CONFIG: {
     nombre: 'GIO TECH',
-    telefono: '3223652569',
-    whatsappNumber: '3223652569',
+    telefono: '3247349128',
+    whatsappNumber: '3247349128',
     direccion: 'Cra. 32 #13 36, Puerto Asís, Putumayo',
     theme: {
       enabled: false,
@@ -58,8 +58,8 @@ vi.mock('./services/config.service', () => ({
   subscribeToConfig: vi.fn((callback: (config: StoreConfig) => void) => {
     callback({
       nombre: 'GIO TECH',
-      telefono: '3223652569',
-      whatsappNumber: '3223652569',
+      telefono: '3247349128',
+      whatsappNumber: '3247349128',
       direccion: 'Cra. 32 #13 36, Puerto Asís, Putumayo',
     });
     return vi.fn();

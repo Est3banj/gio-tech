@@ -76,8 +76,8 @@ function AdminPanel() {
 
   // Business Config States
   const [nombreNegocio, setNombreNegocio] = useState<string>("GIO TECH");
-  const [telefonoNegocio, setTelefonoNegocio] = useState<string>("3223652569");
-  const [whatsappNegocio, setWhatsappNegocio] = useState<string>("3223652569");
+  const [telefonoNegocio, setTelefonoNegocio] = useState<string>("3247349128");
+  const [whatsappNegocio, setWhatsappNegocio] = useState<string>("3247349128");
   const [emailNegocio, setEmailNegocio] = useState<string>("contacto@giotech.com");
   const [direccionNegocio, setDireccionNegocio] = useState<string>(
     "Cra. 32 #13 36, Puerto Asís, Putumayo"

@@ -29,8 +29,8 @@ vi.mock('../services/config.service', () => ({
   subscribeToConfig: vi.fn((callback) => {
     callback({
       nombre: 'GIO TECH',
-      telefono: '3223652569',
-      whatsappNumber: '3223652569',
+      telefono: '3247349128',
+      whatsappNumber: '3247349128',
       direccion: 'Cra. 32 #13 36',
     });
     return vi.fn();
@@ -38,7 +38,7 @@ vi.mock('../services/config.service', () => ({
   updateConfig: vi.fn(),
   DEFAULT_CONFIG: {
     nombre: 'GIO TECH',
-    telefono: '3223652569',
+    telefono: '3247349128',
   },
 }));
 

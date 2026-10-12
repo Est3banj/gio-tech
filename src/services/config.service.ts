@@ -4,8 +4,8 @@ import type { StoreConfig } from "../types";
 
 export const DEFAULT_CONFIG: StoreConfig = {
   nombre: "GIO TECH",
-  telefono: "3223652569",
-  whatsappNumber: "3223652569",
+  telefono: "3247349128",
+  whatsappNumber: "3247349128",
   direccion: "Cra. 32 #13 36, Puerto Asís, Putumayo",
   theme: {
     enabled: false,

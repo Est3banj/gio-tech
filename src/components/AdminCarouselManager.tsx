@@ -321,7 +321,7 @@ function AdminCarouselManager({
                 id="enlace-slide-input"
                 type="text"
                 className="form-control"
-                placeholder="Ej: /catalogo o https://wa.me/573223652569"
+                placeholder="Ej: /catalogo o https://wa.me/573247349128"
                 value={enlaceSlide}
                 onChange={(e) => setEnlaceSlide(e.target.value)}
               />

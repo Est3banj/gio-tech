@@ -63,8 +63,8 @@ const mockProductsList: Product[] = [
 
 const HALLOWEEN_CONFIG: StoreConfig = {
   nombre: 'GIO TECH',
-  telefono: '3223652569',
-  whatsappNumber: '3223652569',
+  telefono: '3247349128',
+  whatsappNumber: '3247349128',
   direccion: 'Cra. 32 #13 36, Puerto Asís, Putumayo',
   theme: {
     enabled: true,
@@ -82,8 +82,8 @@ const HALLOWEEN_CONFIG: StoreConfig = {
 vi.mock('./services/config.service', () => ({
   DEFAULT_CONFIG: {
     nombre: 'GIO TECH',
-    telefono: '3223652569',
-    whatsappNumber: '3223652569',
+    telefono: '3247349128',
+    whatsappNumber: '3247349128',
     direccion: 'Cra. 32 #13 36, Puerto Asís, Putumayo',
     theme: { enabled: false, start: null, end: null, vars: { '--theme-name': 'standard' } },
   },

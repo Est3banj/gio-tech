@@ -79,7 +79,7 @@ export default function TerminosPage() {
         </p>
         <ul>
           <li>
-            <strong>Líneas de WhatsApp:</strong> +57 320 807 5465 / +57 322 365 2569
+            <strong>Líneas de WhatsApp:</strong> +57 320 807 5465 / +57 324 734 9128
           </li>
           <li>
             <strong>Correo Electrónico:</strong> giotech.telefonia@gmail.com

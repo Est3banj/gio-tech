@@ -95,9 +95,9 @@ const THEME_PRESETS = [
 function AdminBusinessConfig({
   nombreNegocio,
   setNombreNegocio,
-  telefonoNegocio = "3223652569",
+  telefonoNegocio = "3247349128",
   setTelefonoNegocio,
-  whatsappNegocio = "3223652569",
+  whatsappNegocio = "3247349128",
   setWhatsappNegocio,
   emailNegocio = "contacto@giotech.com",
   setEmailNegocio,
@@ -319,7 +319,7 @@ function AdminBusinessConfig({
                     id="telefono-negocio-input"
                     type="text"
                     className="form-control"
-                    placeholder="3223652569"
+                    placeholder="3247349128"
                     value={localTel}
                     onChange={(e) => updateTel(e.target.value)}
                   />
@@ -339,7 +339,7 @@ function AdminBusinessConfig({
                     id="whatsapp-negocio-input"
                     type="text"
                     className="form-control"
-                    placeholder="573223652569"
+                    placeholder="573247349128"
                     value={localWa}
                     onChange={(e) => updateWa(e.target.value)}
                   />

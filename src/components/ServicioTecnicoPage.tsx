@@ -65,12 +65,12 @@ const ServicioTecnicoPage: React.FC<ServicioTecnicoPageProps> = ({
   facebookUrl = FACEBOOK_REPAIR_VIDEO_URL,
 }) => {
   // WhatsApp Number from context
-  let phoneNumber = '573223652569';
+  let phoneNumber = '573247349128';
   try {
     const ctxNumber = useWhatsappNumber();
     if (ctxNumber) phoneNumber = ctxNumber;
   } catch {
-    phoneNumber = '573223652569';
+    phoneNumber = '573247349128';
   }
 
   // State

@@ -71,7 +71,7 @@ describe('AdminAsesoresTab Component', () => {
     setPasswordAsesor: mockSetPasswordAsesor,
     nombreCompletoAsesor: 'Carlos Gómez',
     setNombreCompletoAsesor: mockSetNombreCompletoAsesor,
-    whatsappAsesor: '573223652569',
+    whatsappAsesor: '573247349128',
     setWhatsappAsesor: mockSetWhatsappAsesor,
     rolAsesor: 'asesor',
     setRolAsesor: mockSetRolAsesor,

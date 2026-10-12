@@ -41,7 +41,7 @@ const ProductPage: React.FC<ProductPageProps> = ({ productId: propProductId }) =
   const { products, isLoading, error } = useProducts();
   const { addToCart } = useCart();
   const rawPhoneNumber = useWhatsappNumber();
-  const phoneNumber = rawPhoneNumber || '573223652569';
+  const phoneNumber = rawPhoneNumber || '573247349128';
 
   // Product ID from prop, param, or query param (deep link)
   const productId = propProductId || paramProductId || searchParams.get("producto") || searchParams.get("id") || "";

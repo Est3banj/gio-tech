@@ -1,7 +1,7 @@
 // src/contexts/whatsapp-number-context.ts
 import { createContext, useContext } from 'react';
 
-export const DEFAULT_WHATSAPP_NUMBER = '573223652569';
+export const DEFAULT_WHATSAPP_NUMBER = '573247349128';
 
 export const WhatsappNumberContext = createContext<string | null>(null);
 

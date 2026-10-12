@@ -85,7 +85,7 @@ describe('AuthContext & useAuth', () => {
         data: () => ({
           rol: 'admin',
           nombreCompleto: 'Admin User Full',
-          whatsappNumber: '3223652569',
+          whatsappNumber: '3247349128',
         }),
       });
       return vi.fn();
@@ -98,7 +98,7 @@ describe('AuthContext & useAuth', () => {
       email: 'admin@giotech.com',
       rol: 'admin',
       nombreCompleto: 'Admin User Full',
-      whatsappNumber: '3223652569',
+      whatsappNumber: '3247349128',
       fechaCreacion: undefined,
     });
     expect(result.current.role).toBe('admin');

@@ -288,7 +288,7 @@ function AdminAsesoresTab({
                   id="whatsapp-asesor-input"
                   type="text"
                   className="form-control"
-                  placeholder="Ej: 573223652569"
+                  placeholder="Ej: 573247349128"
                   value={whatsappAsesor}
                   onChange={(e) => setWhatsappAsesor(e.target.value)}
                   required
