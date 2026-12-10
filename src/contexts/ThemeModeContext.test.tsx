@@ -1,231 +1,135 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act, renderHook } from '@testing-library/react';
-import React from 'react';
-import { ThemeModeProvider, ThemeModeContext } from './ThemeModeContext';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { ThemeModeProvider } from './ThemeModeContext';
+import { THEME_PREFERENCE_KEY, type ThemeMode } from './theme-mode-context';
 import { useThemeMode } from '../hooks/useThemeMode';
 
-// Componente de prueba para consumir el contexto
-const TestConsumer = () => {
+function TestConsumer() {
   const { mode, isDarkMode, toggleTheme, setThemeMode } = useThemeMode();
   return (
-    <div>
-      <span data-testid="mode">{mode}</span>
-      <span data-testid="isDark">{isDarkMode ? 'true' : 'false'}</span>
-      <button onClick={toggleTheme}>Toggle</button>
-      <button onClick={() => setThemeMode('dark')}>Set Dark</button>
-      <button onClick={() => setThemeMode('light')}>Set Light</button>
-    </div>
+    <>
+      <output data-testid="theme">{mode}:{String(isDarkMode)}</output>
+      <button onClick={toggleTheme}>Cambiar tema</button>
+      <button onClick={() => setThemeMode('dark')}>Elegir oscuro</button>
+      <button onClick={() => setThemeMode('light')}>Elegir claro</button>
+    </>
   );
-};
+}
 
-describe('ThemeModeContext & ThemeModeProvider', () => {
-  let mediaListeners: Array<(e: MediaQueryListEvent) => void> = [];
+function renderTheme(defaultMode?: ThemeMode) {
+  return render(<ThemeModeProvider defaultMode={defaultMode}><TestConsumer /></ThemeModeProvider>);
+}
 
-  const mockMatchMedia = (matches: boolean) => {
-    mediaListeners = [];
-    return vi.fn().mockImplementation((query: string) => ({
-      matches,
-      media: query,
-      onchange: null,
-      addListener: vi.fn((fn) => mediaListeners.push(fn)),
-      removeListener: vi.fn((fn) => {
-        mediaListeners = mediaListeners.filter((l) => l !== fn);
-      }),
-      addEventListener: vi.fn((_event: string, fn: (e: MediaQueryListEvent) => void) => {
-        mediaListeners.push(fn);
-      }),
-      removeEventListener: vi.fn((_event: string, fn: (e: MediaQueryListEvent) => void) => {
-        mediaListeners = mediaListeners.filter((l) => l !== fn);
-      }),
-      dispatchEvent: vi.fn(),
-    }));
-  };
+function expectTheme(mode: ThemeMode) {
+  const dark = mode === 'dark';
+  expect(screen.getByTestId('theme')).toHaveTextContent(`${mode}:${dark}`);
+  expect(document.documentElement.classList.contains('dark-mode')).toBe(dark);
+  expect(document.body.classList.contains('dark-mode')).toBe(dark);
+  expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute('content', dark ? '#111827' : '#FFFFFF');
+  expect(document.querySelector('meta[name="color-scheme"]')).toHaveAttribute('content', mode);
+}
+
+function dispatchStorage(key: string | null, storageArea: Storage = localStorage) {
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key, storageArea }));
+  });
+}
+
+describe('Preferencia de tema', () => {
+  const metadata = ['theme-color', 'color-scheme'];
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    document.body.className = '';
-    window.matchMedia = mockMatchMedia(false);
+    localStorage.removeItem(THEME_PREFERENCE_KEY);
+    localStorage.removeItem('theme');
+    metadata.forEach((name) => {
+      const meta = document.createElement('meta');
+      meta.name = name;
+      document.head.append(meta);
+    });
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    document.documentElement.classList.remove('dark-mode');
+    document.body.classList.remove('dark-mode');
+    metadata.forEach((name) => document.querySelector(`meta[name="${name}"]`)?.remove());
   });
 
-  it('throws descriptive error when useThemeMode is called outside Provider', () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(() => renderHook(() => useThemeMode())).toThrow(
-      'useThemeMode debe ser utilizado dentro de un ThemeModeProvider'
-    );
-    consoleError.mockRestore();
+  it('inicia en claro, ignora el modo del sistema y no escribe preferencias al montar', () => {
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    localStorage.setItem('theme', 'dark');
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+
+    renderTheme();
+
+    expectTheme('light');
+    expect(matchMedia).not.toHaveBeenCalled();
+    expect(setItem).not.toHaveBeenCalled();
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBeNull();
   });
 
-  it('initializes with "light" mode by default when no localStorage and OS is light', () => {
-    window.matchMedia = mockMatchMedia(false);
-
-    render(
-      <ThemeModeProvider>
-        <TestConsumer />
-      </ThemeModeProvider>
-    );
-
-    expect(screen.getByTestId('mode').textContent).toBe('light');
-    expect(screen.getByTestId('isDark').textContent).toBe('false');
-    expect(document.body.classList.contains('dark-mode')).toBe(false);
-    expect(localStorage.getItem('theme')).toBe('light');
+  it('restaura una elección explícita y la prioriza sobre defaultMode', () => {
+    localStorage.setItem(THEME_PREFERENCE_KEY, 'dark');
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    renderTheme('light');
+    expectTheme('dark');
+    expect(setItem).not.toHaveBeenCalled();
   });
 
-  it('initializes with "dark" mode when OS preference prefers-color-scheme is dark and no localStorage', () => {
-    window.matchMedia = mockMatchMedia(true);
-
-    render(
-      <ThemeModeProvider>
-        <TestConsumer />
-      </ThemeModeProvider>
-    );
-
-    expect(screen.getByTestId('mode').textContent).toBe('dark');
-    expect(screen.getByTestId('isDark').textContent).toBe('true');
-    expect(document.body.classList.contains('dark-mode')).toBe(true);
-    expect(localStorage.getItem('theme')).toBe('dark');
+  it('mantiene defaultMode como alternativa sin guardarlo', () => {
+    renderTheme('dark');
+    expectTheme('dark');
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBeNull();
   });
 
-  it('prioritizes saved preference in localStorage over system preference', () => {
-    localStorage.setItem('theme', 'light');
-    window.matchMedia = mockMatchMedia(true); // OS is dark, but localStorage is light
-
-    render(
-      <ThemeModeProvider>
-        <TestConsumer />
-      </ThemeModeProvider>
-    );
-
-    expect(screen.getByTestId('mode').textContent).toBe('light');
-    expect(screen.getByTestId('isDark').textContent).toBe('false');
-    expect(document.body.classList.contains('dark-mode')).toBe(false);
+  it('guarda cada cambio del interruptor y actualiza el DOM y los metadatos', () => {
+    renderTheme();
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar tema' }));
+    expectTheme('dark');
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('dark');
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar tema' }));
+    expectTheme('light');
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('light');
   });
 
-  it('toggles theme properly between light and dark updating DOM and localStorage', () => {
-    render(
-      <ThemeModeProvider>
-        <TestConsumer />
-      </ThemeModeProvider>
-    );
-
-    expect(screen.getByTestId('mode').textContent).toBe('light');
-    expect(document.body.classList.contains('dark-mode')).toBe(false);
-
-    // Toggle to Dark
-    fireEvent.click(screen.getByText('Toggle'));
-    expect(screen.getByTestId('mode').textContent).toBe('dark');
-    expect(screen.getByTestId('isDark').textContent).toBe('true');
-    expect(document.body.classList.contains('dark-mode')).toBe(true);
-    expect(localStorage.getItem('theme')).toBe('dark');
-
-    // Toggle back to Light
-    fireEvent.click(screen.getByText('Toggle'));
-    expect(screen.getByTestId('mode').textContent).toBe('light');
-    expect(screen.getByTestId('isDark').textContent).toBe('false');
-    expect(document.body.classList.contains('dark-mode')).toBe(false);
-    expect(localStorage.getItem('theme')).toBe('light');
+  it('persiste una elección explícita aunque coincida con el modo inicial', () => {
+    renderTheme();
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir claro' }));
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('light');
+    fireEvent.click(screen.getByRole('button', { name: 'Elegir oscuro' }));
+    expectTheme('dark');
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('dark');
   });
 
-  it('allows setting theme explicitly with setThemeMode', () => {
-    render(
-      <ThemeModeProvider>
-        <TestConsumer />
-      </ThemeModeProvider>
-    );
-
-    fireEvent.click(screen.getByText('Set Dark'));
-    expect(screen.getByTestId('mode').textContent).toBe('dark');
-    expect(document.body.classList.contains('dark-mode')).toBe(true);
-    expect(localStorage.getItem('theme')).toBe('dark');
-
-    fireEvent.click(screen.getByText('Set Light'));
-    expect(screen.getByTestId('mode').textContent).toBe('light');
-    expect(document.body.classList.contains('dark-mode')).toBe(false);
-    expect(localStorage.getItem('theme')).toBe('light');
+  it.each([THEME_PREFERENCE_KEY, null])('sincroniza otra pestaña y vuelve a claro cuando se limpia la clave (%s)', (key) => {
+    renderTheme();
+    localStorage.setItem(THEME_PREFERENCE_KEY, 'dark');
+    dispatchStorage(THEME_PREFERENCE_KEY);
+    expectTheme('dark');
+    localStorage.removeItem(THEME_PREFERENCE_KEY);
+    dispatchStorage(key);
+    expectTheme('light');
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBeNull();
   });
 
-  it('synchronizes theme mode across browser tabs via storage events', () => {
-    render(
-      <ThemeModeProvider>
-        <TestConsumer />
-      </ThemeModeProvider>
-    );
-
-    expect(screen.getByTestId('mode').textContent).toBe('light');
-
-    // Simulate storage event from another tab
-    act(() => {
-      window.dispatchEvent(
-        new StorageEvent('storage', {
-          key: 'theme',
-          newValue: 'dark',
-        })
-      );
-    });
-
-    expect(screen.getByTestId('mode').textContent).toBe('dark');
-    expect(screen.getByTestId('isDark').textContent).toBe('true');
-    expect(document.body.classList.contains('dark-mode')).toBe(true);
-
-    // Simulate change back to light from another tab
-    act(() => {
-      window.dispatchEvent(
-        new StorageEvent('storage', {
-          key: 'theme',
-          newValue: 'light',
-        })
-      );
-    });
-
-    expect(screen.getByTestId('mode').textContent).toBe('light');
-    expect(screen.getByTestId('isDark').textContent).toBe('false');
-    expect(document.body.classList.contains('dark-mode')).toBe(false);
+  it('ignora el sessionStorage y eventos de la clave anterior', () => {
+    renderTheme();
+    localStorage.setItem(THEME_PREFERENCE_KEY, 'dark');
+    dispatchStorage(THEME_PREFERENCE_KEY, sessionStorage);
+    dispatchStorage('theme');
+    expectTheme('light');
   });
 
-  it('reacts to OS theme changes when no manual preference is saved in localStorage', () => {
-    // Clear localStorage to simulate no manual user preference
-    localStorage.clear();
-
-    render(
-      <ThemeModeProvider>
-        <TestConsumer />
-      </ThemeModeProvider>
-    );
-
-    // Remove the item that might have been saved on mount to test pure OS changes
-    localStorage.removeItem('theme');
-
-    act(() => {
-      mediaListeners.forEach((listener) => {
-        listener({ matches: true } as MediaQueryListEvent);
-      });
-    });
-
-    expect(screen.getByTestId('mode').textContent).toBe('dark');
-    expect(document.body.classList.contains('dark-mode')).toBe(true);
+  it('permite usar el interruptor aunque el navegador bloquee el almacenamiento', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Bloqueado'); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Bloqueado'); });
+    renderTheme();
+    expectTheme('light');
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar tema' }));
+    expectTheme('dark');
   });
 
-  it('ignores OS theme changes when user has a manual preference in localStorage', () => {
-    localStorage.setItem('theme', 'light');
-
-    render(
-      <ThemeModeProvider>
-        <TestConsumer />
-      </ThemeModeProvider>
-    );
-
-    act(() => {
-      mediaListeners.forEach((listener) => {
-        listener({ matches: true } as MediaQueryListEvent);
-      });
-    });
-
-    // Should remain light because user explicitly chose light
-    expect(screen.getByTestId('mode').textContent).toBe('light');
-    expect(document.body.classList.contains('dark-mode')).toBe(false);
+  it('sigue indicando si el hook se usa fuera del provider', () => {
+    expect(() => renderHook(() => useThemeMode())).toThrow('useThemeMode debe ser utilizado dentro de un ThemeModeProvider');
   });
 });

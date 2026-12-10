@@ -1,5 +1,7 @@
 import { createContext } from 'react';
 
+export const THEME_PREFERENCE_KEY = 'gio-theme-preference';
+
 export type ThemeMode = 'light' | 'dark';
 
 export interface ThemeModeContextType {

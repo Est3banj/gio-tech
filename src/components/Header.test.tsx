@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import Header from './Header';
 import { DEFAULT_STORE_ADDRESS } from '../data/store-location';
 import { ThemeModeProvider } from '../contexts/ThemeModeContext';
+import { THEME_PREFERENCE_KEY } from '../contexts/theme-mode-context';
 import { CartProvider } from '../contexts/CartContext';
 import { WhatsappNumberContext } from '../contexts/whatsapp-number-context';
 import type { UseConfigReturn } from '../hooks/useConfig';
@@ -147,11 +148,11 @@ describe('Header Component & Top Trust Bar', () => {
 
     fireEvent.click(toggleBtn);
     expect(document.body.classList.contains('dark-mode')).toBe(true);
-    expect(localStorage.getItem('theme')).toBe('dark');
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('dark');
 
     fireEvent.click(toggleBtn);
     expect(document.body.classList.contains('dark-mode')).toBe(false);
-    expect(localStorage.getItem('theme')).toBe('light');
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('light');
   });
 
   it('abre el menú móvil y cierra con Escape devolviendo el foco', async () => {
