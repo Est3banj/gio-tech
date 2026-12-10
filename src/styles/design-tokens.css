@@ -367,6 +367,24 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* ─── BOOTSTRAP REBOOT BRIDGE ─────────────────────────────────
+   Bootstrap's reboot declares font-family, font-size, line-height,
+   color and background-color on `body` with the same specificity
+   as our base rules, and in the production bundle its stylesheet
+   is emitted AFTER ours, so it wins the cascade there (in dev the
+   injection order favors us, which is why this only shows up in
+   the built bundle). `html body` raises our specificity so the
+   tokens apply in every environment regardless of stylesheet
+   order. Form controls declare `font-family: inherit`, so
+   buttons and inputs follow this rule as well. */
+html body {
+  font-family: var(--font-family-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--text-primary);
+  background-color: var(--bg-primary);
+}
+
 /* Press feedback for all interactive elements */
 button,
 a[role="button"],
