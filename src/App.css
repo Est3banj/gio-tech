@@ -847,10 +847,6 @@ a:focus-visible,
   color: var(--footer-green);
 }
 
-.footer-nequi-icon {
-  color: var(--footer-accent);
-}
-
 /* Marca */
 .footer-brand {
   display: inline-flex;
@@ -1049,101 +1045,6 @@ a:focus-visible,
   .footer-whatsapp-text-link:hover {
     opacity: 0.85;
     color: var(--footer-green);
-  }
-}
-
-/* Ribbon de Financiación y Métodos de Pago */
-.footer-finance-ribbon {
-  background: var(--bg-hover);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 0.65rem 1rem;
-}
-
-.footer-ribbon-content {
-  width: 100%;
-}
-
-.footer-ribbon-group {
-  row-gap: 0.4rem;
-}
-
-.footer-ribbon-title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.footer-partner-logos {
-  display: inline-flex;
-  align-items: center;
-}
-
-.finance-logo-card {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 6px;
-  padding: 2px 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-  transition: transform var(--trans-base), box-shadow var(--trans-base), border-color var(--trans-base);
-}
-
-@media (hover: hover) {
-  .finance-logo-card:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
-  }
-}
-
-.finance-logo-img {
-  height: 15px;
-  max-height: 16px;
-  width: auto;
-  max-width: 52px;
-  object-fit: contain;
-  display: block;
-  image-rendering: -webkit-optimize-contrast;
-}
-
-.footer-payment-chips {
-  display: inline-flex;
-  align-items: center;
-}
-
-.payment-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  height: 24px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  padding: 0 0.55rem;
-  border-radius: 9999px;
-  font-size: 0.725rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  line-height: 1;
-  transition: border-color var(--trans-base), color var(--trans-base), transform var(--trans-base);
-  white-space: nowrap;
-}
-
-.payment-chip i {
-  font-size: 0.75rem;
-  line-height: 1;
-}
-
-@media (hover: hover) {
-  .payment-chip:hover {
-    border-color: var(--footer-accent);
-    color: var(--text-primary);
-    transform: translateY(-1px);
   }
 }
 

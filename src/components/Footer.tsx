@@ -196,49 +196,6 @@ const Footer: React.FC = () => {
           </Col>
         </Row>
 
-        {/* Ribbon de Pagos & Financieras */}
-        <div className="footer-finance-ribbon py-2 px-3 px-md-4 mb-4">
-          <div className="footer-ribbon-content d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
-            {/* Grupo 1: Financiación */}
-            <div className="footer-ribbon-group d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2">
-              <span className="footer-ribbon-title">Financiación:</span>
-              <div className="footer-partner-logos d-flex flex-wrap align-items-center justify-content-center gap-2">
-                <div className="finance-logo-card" title="Sistecrédito">
-                  <img src="/logoscredito/sistecredito.webp" alt="Sistecrédito" className="finance-logo-img" loading="lazy" />
-                </div>
-                <div className="finance-logo-card" title="Esmiopción">
-                  <img src="/logoscredito/esmiopcion.webp" alt="Esmiopción" className="finance-logo-img" loading="lazy" />
-                </div>
-                <div className="finance-logo-card" title="PayJoy">
-                  <img src="/logoscredito/pajoy.webp" alt="PayJoy" className="finance-logo-img" loading="lazy" />
-                </div>
-                <div className="finance-logo-card" title="Krediya">
-                  <img src="/logoscredito/krediya.webp" alt="Krediya" className="finance-logo-img" loading="lazy" />
-                </div>
-                <div className="finance-logo-card" title="Celya">
-                  <img src="/logoscredito/celya.webp" alt="Celya" className="finance-logo-img" loading="lazy" />
-                </div>
-              </div>
-            </div>
-
-            {/* Grupo 2: Medios de Pago */}
-            <div className="footer-ribbon-group d-flex flex-wrap align-items-center justify-content-center justify-content-md-end gap-2">
-              <span className="footer-ribbon-title">Medios de Pago:</span>
-              <div className="footer-payment-chips d-flex flex-wrap align-items-center justify-content-center gap-2">
-                <span className="payment-chip">
-                  <i className="bi bi-phone footer-nequi-icon me-1" aria-hidden="true"></i>Nequi
-                </span>
-                <span className="payment-chip">
-                  <i className="bi bi-bank text-warning me-1" aria-hidden="true"></i>Bancolombia
-                </span>
-                <span className="payment-chip">
-                  <i className="bi bi-cash-stack footer-green-icon me-1" aria-hidden="true"></i>Efectivo en Tienda
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
         {/* Sub-footer Minimalista */}
         <div className="footer-bottom pt-3 border-top">
           <p className="footer-copy-text mb-0 text-center">

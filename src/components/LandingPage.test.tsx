@@ -113,10 +113,22 @@ describe("Inicio editorial", () => {
     expect(screen.getByText("Horario configurado")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Cómo llegar" })).toHaveAttribute("href", "https://maps.google.com/?q=GIO");
     expect(screen.getByText("“Opinión principal.”")).toBeVisible();
-    const disclosure = screen.getByText("Ver más opiniones").closest("details");
-    expect(disclosure).not.toHaveAttribute("open");
-    expect(disclosure).toHaveTextContent("Otra opinión.");
+    const rating = screen.getByRole("group", { name: "Calificación de la reseña actual" });
+    expect(rating).toHaveTextContent("5 de 5 estrellas");
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente opinión" }));
+    expect(screen.getByText("“Otra opinión.”")).toBeVisible();
+    expect(rating).toHaveTextContent("4 de 5 estrellas");
+    fireEvent.click(screen.getByRole("button", { name: "Opinión anterior" }));
+    expect(screen.getByText("“Opinión principal.”")).toBeVisible();
     expect(screen.getByRole("link", { name: "Califícanos en Google Maps" })).toHaveAttribute("href", "https://g.page/r/CUMXzI9Acx9nEAE/review");
+    const partners = within(screen.getByRole("list", { name: "Opciones de financiación" }));
+    expect(partners.getAllByRole("img").map((logo) => logo.getAttribute("alt"))).toEqual([
+      "Sistecrédito", "Esmiopción", "PayJoy", "Krediya", "Celya",
+    ]);
+    const payments = within(screen.getByRole("list", { name: "Medios de pago" }));
+    expect(payments.getAllByRole("listitem").map((item) => item.textContent?.trim())).toEqual([
+      "Nequi", "Bancolombia", "Efectivo en tienda",
+    ]);
     expect(screen.getByRole("link", { name: "Consultar financiación por WhatsApp" })).toHaveAttribute("href", expect.stringMatching(/^https:\/\/wa\.me\/573001112233\?/));
     expect(screen.getByText(/solo referencias Android elegibles/)).toHaveTextContent("validación de documentos");
   });

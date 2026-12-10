@@ -1,4 +1,6 @@
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import storePhoto from "../assets/sede-puerto-asis-640.webp";
+import storePhotoLarge from "../assets/sede-puerto-asis-1152.webp";
 import { useConfig } from "../hooks/useConfig";
 import { useOpinions } from "../hooks/useOpinions";
 import { useProducts } from "../hooks/useProducts";
@@ -22,6 +24,13 @@ import ReviewsFeed from "./ReviewsFeed";
 import "./landing-page.css";
 
 const brands = ["Apple", "Samsung", "Xiaomi", "Motorola", "Tecno", "Infinix"];
+const financingPartners = [
+  { name: "Sistecrédito", logo: "sistecredito.webp" },
+  { name: "Esmiopción", logo: "esmiopcion.webp" },
+  { name: "PayJoy", logo: "pajoy.webp", dark: true },
+  { name: "Krediya", logo: "krediya.webp" },
+  { name: "Celya", logo: "celya.webp" },
+];
 
 function FeaturedProduct({ product }: { product: Product }) {
   const { contado, showPromoPrice, priceRegularStr, pricePromoStr } = useProductPricing(product);
@@ -148,16 +157,44 @@ export default function LandingPage() {
               <h3>Más de 4 años en Puerto Asís</h3>
               <address>{address}</address>
               <p>{hours}</p>
+              <img
+                className="home-location-photo"
+                src={storePhoto}
+                srcSet={`${storePhoto} 640w, ${storePhotoLarge} 1152w`}
+                sizes="(min-width: 78rem) 34rem, (min-width: 768px) 44vw, calc(100vw - 4rem)"
+                alt="Fachada y entrada de la tienda GIO TECH en Puerto Asís"
+                width={640}
+                height={360}
+                loading="lazy"
+                decoding="async"
+              />
               <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="home-text-link">
                 Cómo llegar
               </a>
             </div>
             <div className="home-reviews">
-              <h3>Opiniones reales</h3>
               <ReviewsFeed reviews={opinions} />
               <a href="https://g.page/r/CUMXzI9Acx9nEAE/review" target="_blank" rel="noopener noreferrer" className="home-text-link">
                 Califícanos en Google Maps
               </a>
+              <div className="home-finance-partners">
+                <h3 id="home-finance-partners-title">Opciones de financiación</h3>
+                <ul aria-labelledby="home-finance-partners-title">
+                  {financingPartners.map(({ name, logo, dark }) => (
+                    <li key={name} className={dark ? "home-finance-partner-dark" : undefined}>
+                      <img src={`/logoscredito/${logo}`} alt={name} width={72} height={24} loading="lazy" decoding="async" />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="home-payment-methods">
+                <h3 id="home-payment-methods-title">Medios de pago</h3>
+                <ul aria-labelledby="home-payment-methods-title">
+                  <li><i className="bi bi-phone" aria-hidden="true" /> Nequi</li>
+                  <li><i className="bi bi-bank" aria-hidden="true" /> Bancolombia</li>
+                  <li><i className="bi bi-cash-stack" aria-hidden="true" /> Efectivo en tienda</li>
+                </ul>
+              </div>
             </div>
             <div className="home-guarantee">
               <h3>Garantía de la tienda</h3>

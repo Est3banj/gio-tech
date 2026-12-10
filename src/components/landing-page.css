@@ -1,13 +1,8 @@
 .home-page {
-  --home-financing-bg: #f7f2ed;
   background: var(--bg-secondary);
   color: var(--text-primary);
   font-family: var(--font-family-sans);
   overflow-wrap: anywhere;
-}
-
-.dark-mode .home-page {
-  --home-financing-bg: #372d28;
 }
 
 .home-page .home-container {
@@ -268,10 +263,10 @@
 .home-trust,
 .home-financing {
   padding: clamp(1rem, 3vw, 2.5rem);
-  border-radius: var(--radius-card);
 }
 
 .home-trust {
+  border-radius: var(--radius-card);
   background: var(--bg-primary);
 }
 
@@ -306,6 +301,16 @@
   grid-area: location;
 }
 
+.home-location-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin: var(--space-3) 0 var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary);
+}
+
 .home-reviews {
   grid-area: reviews;
 }
@@ -326,34 +331,218 @@
   column-gap: var(--space-4);
 }
 
+.home-reviews-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.home-reviews-heading img {
+  flex: none;
+}
+
+.home-reviews .home-reviews-heading h3 {
+  margin: 0 0 .125rem;
+}
+
+.home-reviews-meta,
+.home-review-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .125rem var(--space-1);
+  color: var(--text-secondary);
+  font-size: .875rem;
+}
+
+.home-review-stars {
+  display: inline-flex;
+  gap: .125rem;
+  color: #a76708;
+}
+
 .home-review {
   margin: 0 0 var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-tertiary);
+}
+
+.home-review-quote {
+  display: block;
+  color: var(--text-muted);
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 .home-review blockquote {
-  margin: var(--space-3) 0;
+  margin: var(--space-1) 0 var(--space-3);
 }
 
 .home-review blockquote p {
+  margin: 0;
   color: var(--text-primary);
-  font-size: clamp(1.25rem, 1.15rem + .45vw, 1.5625rem);
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: clamp(1rem, .95rem + .35vw, 1.1875rem);
+  line-height: 1.5;
 }
 
-.home-more-reviews summary {
-  width: fit-content;
-  min-height: 44px;
-  padding-block: var(--space-2);
+.home-review-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.home-review-credit {
+  display: flex;
+  flex: 1 1 12rem;
+  min-width: 0;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+}
+
+.home-review-avatar {
+  display: grid;
+  flex: 0 0 2.25rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-primary-light);
+  color: var(--color-brand-primary-dark);
+  font-weight: 700;
+}
+
+.home-review-author {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.home-review-source {
+  display: block;
+  font-size: .8125rem;
+}
+
+.home-review-source i {
+  color: #267044;
+}
+
+.home-review-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-review-controls button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  background: var(--bg-card);
+  color: var(--text-primary);
   cursor: pointer;
-  font-size: .875rem;
+  touch-action: manipulation;
+}
+
+.home-review-controls button:active {
+  background: var(--bg-active);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-review-controls button:hover {
+    border-color: var(--text-muted);
+  }
+}
+
+.home-finance-partners {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-color);
+}
+
+.home-finance-partners ul,
+.home-payment-methods ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-finance-partners li {
+  display: grid;
+  width: 5.5rem;
+  min-height: 2.5rem;
+  place-items: center;
+  padding: var(--space-1);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+}
+
+.home-finance-partners li.home-finance-partner-dark {
+  background: var(--text-primary);
+}
+
+.home-finance-partners img {
+  display: block;
+  object-fit: contain;
+}
+
+.home-payment-methods {
+  margin-top: var(--space-4);
+}
+
+.home-payment-methods li {
+  display: flex;
+  flex: 1 0 6rem;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 4rem;
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: .8125rem;
   font-weight: 600;
-  text-underline-offset: .18em;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: normal;
+}
+
+.home-payment-methods i {
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+.home-payment-methods .bi-phone { color: #65257b; }
+.home-payment-methods .bi-bank { color: #8a5800; }
+.home-payment-methods .bi-cash-stack { color: #267044; }
+
+@media (min-width: 768px) {
+  .home-payment-methods li {
+    flex-direction: row;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: 3rem;
+  }
 }
 
 .home-financing {
   align-items: center;
-  background: var(--home-financing-bg);
+  border-top: 1px solid var(--border-color);
 }
 
 .home-financing-copy h2 {
