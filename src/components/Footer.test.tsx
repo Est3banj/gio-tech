@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import Footer, { DEFAULT_FOOTER_ADDRESS, DEFAULT_MAPS_URL, DEFAULT_FACEBOOK_URL, DEFAULT_WHATSAPP_NUMBER } from './Footer';
+import Footer, { DEFAULT_FACEBOOK_URL, DEFAULT_WHATSAPP_NUMBER } from './Footer';
+import { DEFAULT_MAPS_URL, DEFAULT_STORE_QUERY } from '../data/store-location';
 import { WhatsappNumberContext } from '../contexts/whatsapp-number-context';
 import type { UseConfigReturn } from '../hooks/useConfig';
 import type { StoreConfig } from '../types';
@@ -38,7 +39,7 @@ describe('Footer Component', () => {
     renderFooter();
 
     // Default address
-    expect(screen.getByText(DEFAULT_FOOTER_ADDRESS)).toBeInTheDocument();
+    expect(screen.getByText(DEFAULT_STORE_QUERY)).toBeInTheDocument();
 
     // Default phone / whatsapp
     const phoneLinks = screen.getAllByRole('link', { name: DEFAULT_WHATSAPP_NUMBER });
@@ -145,7 +146,10 @@ describe('Footer Component', () => {
 
   it('renders physical store information with opening hours and discreet Google Maps link', () => {
     mockUseConfig.mockReturnValue({
-      config: {},
+      config: {
+        direccion: 'Cra. 32 #13-36, Puerto Asís, Putumayo',
+        mapsUrl: 'https://maps.google.com/?q=Cra.+32+%2313-36,+Puerto+As%C3%ADs,+Putumayo',
+      },
       isLoading: false,
       error: null,
     });
@@ -157,6 +161,7 @@ describe('Footer Component', () => {
 
     // Google Maps link
     const mapsLink = screen.getByTitle('Ver en Google Maps');
+    expect(mapsLink).toHaveTextContent(DEFAULT_STORE_QUERY);
     expect(mapsLink).toHaveAttribute('href', DEFAULT_MAPS_URL);
     expect(mapsLink).toHaveAttribute('target', '_blank');
     expect(mapsLink).toHaveAttribute('rel', 'noopener noreferrer');

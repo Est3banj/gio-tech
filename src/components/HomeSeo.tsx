@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { DEFAULT_WHATSAPP_NUMBER } from "../contexts/whatsapp-number-context";
-import { DEFAULT_FOOTER_ADDRESS, DEFAULT_STORE_HOURS } from "./Footer";
+import { DEFAULT_STORE_HOURS } from "./Footer";
 
 const HOME_URL = "https://giotechshop.online/";
 const TITLE = "Celulares y tecnología en Puerto Asís | GIO TECH";
@@ -8,12 +8,12 @@ const DESCRIPTION = "Celulares, computadores y electrodomésticos en GIO TECH, P
 
 interface HomeSeoProps {
   name?: string;
-  address: string;
+  streetAddress: string;
   hours: string;
   telephone?: string;
 }
 
-export default function HomeSeo({ name, address, hours, telephone }: HomeSeoProps) {
+export default function HomeSeo({ name, streetAddress, hours, telephone }: HomeSeoProps) {
   useEffect(() => {
     const previousTitle = document.title;
     document.title = TITLE;
@@ -46,7 +46,7 @@ export default function HomeSeo({ name, address, hours, telephone }: HomeSeoProp
     telephone: telephone || `+${DEFAULT_WHATSAPP_NUMBER}`,
     address: {
       "@type": "PostalAddress",
-      streetAddress: address === DEFAULT_FOOTER_ADDRESS ? "Cra. 32 #13 36" : address,
+      streetAddress,
       addressLocality: "Puerto Asís",
       addressRegion: "Putumayo",
       addressCountry: "CO",

@@ -6,7 +6,8 @@ import { useConfig } from '../hooks/useConfig';
 import { recordLegalConsent } from '../services/legal-consent.service';
 import { appendConsentEvidence, buildWhatsAppUrl } from '../utils/whatsapp-messages';
 import ConsentCheckbox from './ConsentCheckbox';
-import { DEFAULT_FOOTER_ADDRESS, DEFAULT_MAPS_URL, DEFAULT_STORE_HOURS } from './Footer';
+import { DEFAULT_STORE_HOURS } from './Footer';
+import { resolveStoreLocation } from '../data/store-location';
 import './servicio-tecnico-page.css';
 
 export const FACEBOOK_REPAIR_VIDEO_URL = 'https://www.facebook.com/share/v/1EeYRgs6MY/?mibextid=wwXIfr';
@@ -50,9 +51,8 @@ export default function ServicioTecnicoPage({
 }: ServicioTecnicoPageProps) {
   const phoneNumber = useContext(WhatsappNumberContext) || DEFAULT_WHATSAPP_NUMBER;
   const { config } = useConfig();
-  const address = config.direccion?.trim() || DEFAULT_FOOTER_ADDRESS;
+  const { address, mapsUrl } = resolveStoreLocation(config);
   const hours = config.horarios?.trim() || DEFAULT_STORE_HOURS;
-  const mapsUrl = config.mapsUrl?.trim() || DEFAULT_MAPS_URL;
   const [brandId, setBrandId] = useState(REPAIR_BRANDS[0].id);
   const [model, setModel] = useState(REPAIR_BRANDS[0].defaultModel);
   const [failureId, setFailureId] = useState(REPAIR_FAILURES[0].id);

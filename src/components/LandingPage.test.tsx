@@ -133,11 +133,16 @@ describe("Inicio editorial", () => {
     renderHome();
     expect(screen.getByRole("status")).toHaveTextContent("No pudimos cargar los equipos destacados.");
     expect(screen.getByRole("link", { name: "Ver catálogo" })).toHaveAttribute("href", "/catalogo");
-    expect(screen.getByText("Cra. 32 #13 36, Puerto Asís, Putumayo")).toBeInTheDocument();
+    expect(screen.getByText("GIO TECH, Cra. 32 #13 36, Puerto Asís, Putumayo")).toBeInTheDocument();
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
   });
 
   it("publica metadata y datos de sede solo mientras está montado Inicio", () => {
+    vi.mocked(useConfig).mockReturnValue({
+      config: { direccion: "GIO TECH, Cra. 32 #13-36, Puerto Asís, Putumayo" },
+      isLoading: false,
+      error: null,
+    });
     const initialTitle = document.title;
     document.title = "Título compartido";
     const description = document.createElement("meta");
@@ -150,6 +155,7 @@ describe("Inicio editorial", () => {
       expect(document.title).toBe("Celulares y tecnología en Puerto Asís | GIO TECH");
       expect(description.content).toMatch(/envíos a Putumayo/);
       expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://giotechshop.online/");
+      expect(screen.getByText("GIO TECH, Cra. 32 #13 36, Puerto Asís, Putumayo")).toBeInTheDocument();
       const schema = document.querySelector('script[type="application/ld+json"]');
       expect(JSON.parse(schema?.textContent ?? "{}")).toMatchObject({
         "@type": "ElectronicsStore",

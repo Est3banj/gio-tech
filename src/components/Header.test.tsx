@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
-import Header, { DEFAULT_HEADER_ADDRESS } from './Header';
+import Header from './Header';
+import { DEFAULT_STORE_ADDRESS } from '../data/store-location';
 import { ThemeModeProvider } from '../contexts/ThemeModeContext';
 import { CartProvider } from '../contexts/CartContext';
 import { WhatsappNumberContext } from '../contexts/whatsapp-number-context';
@@ -63,7 +64,7 @@ describe('Header Component & Top Trust Bar', () => {
     renderHeader();
 
     // Verify default address is rendered in trust bar
-    const addressElements = screen.getAllByText(DEFAULT_HEADER_ADDRESS);
+    const addressElements = screen.getAllByText(DEFAULT_STORE_ADDRESS);
     expect(addressElements.length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/Envíos seguros a todo el/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Putumayo').length).toBeGreaterThanOrEqual(1);

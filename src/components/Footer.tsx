@@ -7,9 +7,8 @@ import { toDisplayUrl } from './common/image-blank-detection';
 import { WhatsappNumberContext, DEFAULT_WHATSAPP_NUMBER } from '../contexts/whatsapp-number-context';
 import { openCookiePreferences } from '../services/consent.service';
 import { HalloweenFooterDecor } from './HalloweenDecor';
+import { resolveStoreLocation } from '../data/store-location';
 
-export const DEFAULT_FOOTER_ADDRESS = 'Cra. 32 #13 36, Puerto Asís, Putumayo';
-export const DEFAULT_MAPS_URL = 'https://maps.google.com/?q=GIO+TECH,+Cra.+32+%2313+36,+Puerto+As%C3%ADs,+Putumayo';
 export const DEFAULT_STORE_HOURS = 'Lunes a Sábado: 8:00 AM - 7:00 PM';
 export const DEFAULT_FACEBOOK_URL = 'https://www.facebook.com/share/1CUYUF25YF/?mibextid=wwXIfr';
 export { DEFAULT_WHATSAPP_NUMBER };
@@ -23,7 +22,7 @@ const Footer: React.FC = () => {
   const facebookPageUrl = config?.redesSociales?.facebook || DEFAULT_FACEBOOK_URL;
   const instagramUrl = config?.redesSociales?.instagram;
   const tiktokUrl = config?.redesSociales?.tiktok;
-  const businessAddress = config?.direccion || DEFAULT_FOOTER_ADDRESS;
+  const { label: businessAddress, mapsUrl } = resolveStoreLocation(config);
   const businessName = config?.nombre || 'GIO TECH';
   const logoUrl = config?.logo || '/logo.png';
   const currentYear = new Date().getFullYear();
@@ -158,7 +157,7 @@ const Footer: React.FC = () => {
               <div className="footer-location-row mb-2">
                 <i className="bi bi-geo-alt me-2 text-danger flex-shrink-0 mt-1" aria-hidden="true"></i>
                 <a
-                  href={config?.mapsUrl?.trim() || DEFAULT_MAPS_URL}
+                  href={mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="footer-address-link"

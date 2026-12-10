@@ -7,7 +7,8 @@ import { AUTHORIZE_DATA_LABEL } from '../data/legal-copy';
 import { PUTUMAYO_MUNICIPALITIES } from '../data/repair-prices';
 import { useConfig } from '../hooks/useConfig';
 import { getLegalConsentRecords } from '../services/legal-consent.service';
-import { DEFAULT_FOOTER_ADDRESS, DEFAULT_MAPS_URL, DEFAULT_STORE_HOURS } from './Footer';
+import { DEFAULT_STORE_HOURS } from './Footer';
+import { DEFAULT_MAPS_URL, DEFAULT_STORE_ADDRESS } from '../data/store-location';
 
 vi.mock('../hooks/useConfig', () => ({ useConfig: vi.fn() }));
 
@@ -79,7 +80,7 @@ describe('Servicio técnico', () => {
     expect(message).toContain(`▸ Nombre: Laura Restrepo\n▸ Municipio: Orito`);
     expect(message).toContain(`▸ Marca: Samsung\n▸ Modelo: Galaxy S24`);
     expect(message).toContain(`▸ Diagnóstico inicial: Equipo mojado o daño por líquido\n▸ Detalle del síntoma: Se cayó y parpadea en verde`);
-    expect(message).toContain(`*Sede Física:* ${DEFAULT_FOOTER_ADDRESS}`);
+    expect(message).toContain(`*Sede Física:* ${DEFAULT_STORE_ADDRESS}`);
     expect(message).toContain('Autorizacion de datos aceptada');
     expect(getLegalConsentRecords()).toHaveLength(0);
   });
@@ -106,7 +107,7 @@ describe('Servicio técnico', () => {
 
   it('muestra la sede, el horario, Maps y el enlace a la garantía escrita', () => {
     renderService();
-    expect(screen.getByText(DEFAULT_FOOTER_ADDRESS)).toBeInTheDocument();
+    expect(screen.getByText(DEFAULT_STORE_ADDRESS)).toBeInTheDocument();
     expect(screen.getByText(DEFAULT_STORE_HOURS)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver en Google Maps' })).toHaveAttribute('href', DEFAULT_MAPS_URL);
     expect(screen.getByRole('link', { name: 'Garantía por escrito' })).toHaveAttribute('href', '/terminos#garantias');

@@ -10,7 +10,8 @@ import { formatNumber } from "../utils/formatters";
 import { buildWhatsAppUrl } from "../utils/whatsapp-messages";
 import { getProductIdFromSearchParams } from "../utils/deep-link";
 import type { Product } from "../types";
-import { DEFAULT_FOOTER_ADDRESS, DEFAULT_MAPS_URL, DEFAULT_STORE_HOURS } from "./Footer";
+import { DEFAULT_STORE_HOURS } from "./Footer";
+import { resolveStoreLocation } from "../data/store-location";
 import { BrandLogo } from "./BrandLogos";
 import { HalloweenHeroDecor } from "./HalloweenDecor";
 import HomeSeo from "./HomeSeo";
@@ -94,9 +95,8 @@ export default function LandingPage() {
   }
 
   const { hero, featured, financeImage } = selectHomeProducts(products);
-  const address = config.direccion?.trim() || DEFAULT_FOOTER_ADDRESS;
+  const { label: address, streetAddress, mapsUrl } = resolveStoreLocation(config);
   const hours = config.horarios?.trim() || DEFAULT_STORE_HOURS;
-  const mapsUrl = config.mapsUrl?.trim() || DEFAULT_MAPS_URL;
   const financingUrl = buildWhatsAppUrl(
     phoneNumber,
     "Hola GIO TECH, quiero consultar las opciones de financiación para un equipo."
@@ -104,7 +104,7 @@ export default function LandingPage() {
 
   return (
     <div className="landing-wrapper home-page">
-      <HomeSeo name={config.nombre} address={address} hours={hours} telephone={config.telefono} />
+      <HomeSeo name={config.nombre} streetAddress={streetAddress} hours={hours} telephone={config.telefono} />
       <section className="editorial-hero" aria-labelledby="home-title">
         <HalloweenHeroDecor />
         <div className="landing-container home-container home-hero-layout">

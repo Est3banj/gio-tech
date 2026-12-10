@@ -7,8 +7,8 @@ import { useCart } from "../contexts/cart-context";
 import { toDisplayUrl } from "./common/image-blank-detection";
 import { HalloweenHeaderDecor } from "./HalloweenDecor";
 import CartDrawer, { CART_DRAWER_ID } from "./CartDrawer";
+import { resolveStoreLocation } from "../data/store-location";
 
-export const DEFAULT_HEADER_ADDRESS = "Cra. 32 #13 36, Puerto Asís, Putumayo";
 const MOBILE_MENU_ID = "store-mobile-menu";
 const DESKTOP_MEDIA = "(min-width: 992px)";
 const navLinks = [
@@ -87,7 +87,7 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
   const isHeroPage = location.pathname === "/" || location.pathname === "/servicio-tecnico";
   const isSolid = scrolled || !isHeroPage;
 
-  const address = config?.direccion?.trim() || DEFAULT_HEADER_ADDRESS;
+  const { address } = resolveStoreLocation(config);
 
   const isThemeActive = Boolean(config?.theme?.enabled);
   const themeVars = config?.theme?.vars || {};
