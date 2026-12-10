@@ -234,7 +234,7 @@ function ProductGallery({ product, name }: { product: Product; name: string }) {
 
   return (
     <figure className="product-gallery" aria-label="Galería de imágenes">
-      <div className="product-image-frame">
+      <div className="product-image-frame store-skeleton-photo-frame">
         <ProductImage src={currentImage} alt={currentImage ? `${name} - Vista ${images.indexOf(currentImage) + 1}` : `Imagen de ${name} no disponible`} brand={product.marca} category={product.categoria} loading="eager" fetchPriority="high" />
       </div>
       {images.length > 1 && (

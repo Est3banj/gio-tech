@@ -26,7 +26,7 @@ describe('ProductImage Component - Blindaje Resiliente de Imágenes', () => {
     expect(img).toHaveClass('product-image-loading');
   });
 
-  it('transitions opacity class on load event', () => {
+  it('marks the image as loaded after the load event', () => {
     render(
       <ProductImage
         src="https://img.test/galaxy.jpg"
@@ -41,6 +41,19 @@ describe('ProductImage Component - Blindaje Resiliente de Imágenes', () => {
     fireEvent.load(img);
 
     expect(img).toHaveClass('product-image-loaded');
+  });
+
+  it('recognizes a cached image on mount without waiting for a load event', () => {
+    const complete = vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true);
+    const naturalWidth = vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(640);
+
+    try {
+      render(<ProductImage src="https://img.test/cached.jpg" alt="Foto en caché" />);
+      expect(screen.getByAltText('Foto en caché')).toHaveClass('product-image-loaded');
+    } finally {
+      complete.mockRestore();
+      naturalWidth.mockRestore();
+    }
   });
 
   it('switches to glassmorphic vector fallback immediately when onError is fired', () => {

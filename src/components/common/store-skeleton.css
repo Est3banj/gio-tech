@@ -1,16 +1,21 @@
-.store-skeleton-block {
+:is(.store-skeleton-block, .store-skeleton-photo-frame:has(> .product-image-loading)) {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-sm);
   background: var(--bg-tertiary);
 }
 
-.store-skeleton-block::after {
+:is(.store-skeleton-block, .store-skeleton-photo-frame:has(> .product-image-loading))::after {
   position: absolute;
   inset: 0;
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 65%), transparent);
   content: "";
   animation: store-skeleton-sweep 1.8s linear 150ms 2 both;
+}
+
+.store-skeleton-photo-frame > .product-image-loading {
+  position: relative;
+  z-index: 1;
 }
 
 @keyframes store-skeleton-sweep {
@@ -19,7 +24,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .store-skeleton-block::after { content: none; }
+  :is(.store-skeleton-block, .store-skeleton-photo-frame:has(> .product-image-loading))::after {
+    content: none;
+  }
 }
 
 .store-skeleton-page {
