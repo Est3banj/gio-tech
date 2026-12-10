@@ -10,6 +10,7 @@ import { HalloweenFooterDecor } from './HalloweenDecor';
 
 export const DEFAULT_FOOTER_ADDRESS = 'Cra. 32 #13 36, Puerto Asís, Putumayo';
 export const DEFAULT_MAPS_URL = 'https://maps.google.com/?q=GIO+TECH,+Cra.+32+%2313+36,+Puerto+As%C3%ADs,+Putumayo';
+export const DEFAULT_STORE_HOURS = 'Lunes a Sábado: 8:00 AM - 7:00 PM';
 export const DEFAULT_FACEBOOK_URL = 'https://www.facebook.com/share/1CUYUF25YF/?mibextid=wwXIfr';
 export { DEFAULT_WHATSAPP_NUMBER };
 
@@ -157,7 +158,7 @@ const Footer: React.FC = () => {
               <div className="footer-location-row mb-2">
                 <i className="bi bi-geo-alt me-2 text-danger flex-shrink-0 mt-1" aria-hidden="true"></i>
                 <a
-                  href={DEFAULT_MAPS_URL}
+                  href={config?.mapsUrl?.trim() || DEFAULT_MAPS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="footer-address-link"
@@ -169,7 +170,7 @@ const Footer: React.FC = () => {
               </div>
               <div className="footer-location-row mb-2">
                 <i className="bi bi-clock me-2 text-muted flex-shrink-0 mt-1" aria-hidden="true"></i>
-                <span className="footer-location-text">Lunes a Sábado: 8:00 AM - 7:00 PM</span>
+                <span className="footer-location-text">{config?.horarios?.trim() || DEFAULT_STORE_HOURS}</span>
               </div>
               {phoneNumber && (
                 <div className="footer-location-row mb-2">

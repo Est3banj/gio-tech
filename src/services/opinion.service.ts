@@ -10,7 +10,7 @@ import {
 import { db } from "../firebase";
 import type { Opinion } from "../types";
 
-/** Tope de opiniones que la home muestra en el feed rotativo. */
+/** Tope de opiniones publicadas en Inicio. */
 export const OPINIONES_MAX_PUBLICAS = 10;
 
 function mapDoc(snap: DocumentData): Opinion {
