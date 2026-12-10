@@ -13,6 +13,7 @@ import type { Product } from "../types";
 import { DEFAULT_FOOTER_ADDRESS, DEFAULT_MAPS_URL, DEFAULT_STORE_HOURS } from "./Footer";
 import { BrandLogo } from "./BrandLogos";
 import { HalloweenHeroDecor } from "./HalloweenDecor";
+import HomeSeo from "./HomeSeo";
 import ProductImage from "./common/ProductImage";
 import { useProductPricing } from "./product-card/useProductPricing";
 import SearchAutocomplete from "./SearchAutocomplete";
@@ -103,6 +104,7 @@ export default function LandingPage() {
 
   return (
     <div className="landing-wrapper home-page">
+      <HomeSeo name={config.nombre} address={address} hours={hours} telephone={config.telefono} />
       <section className="editorial-hero" aria-labelledby="home-title">
         <HalloweenHeroDecor />
         <div className="landing-container home-container home-hero-layout">

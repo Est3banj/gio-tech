@@ -137,6 +137,37 @@ describe("Inicio editorial", () => {
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
   });
 
+  it("publica metadata y datos de sede solo mientras está montado Inicio", () => {
+    const initialTitle = document.title;
+    document.title = "Título compartido";
+    const description = document.createElement("meta");
+    description.name = "description";
+    description.content = "Descripción compartida";
+    document.head.append(description);
+
+    try {
+      renderHome();
+      expect(document.title).toBe("Celulares y tecnología en Puerto Asís | GIO TECH");
+      expect(description.content).toMatch(/envíos a Putumayo/);
+      expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute("href", "https://giotechshop.online/");
+      const schema = document.querySelector('script[type="application/ld+json"]');
+      expect(JSON.parse(schema?.textContent ?? "{}")).toMatchObject({
+        "@type": "ElectronicsStore",
+        openingHours: "Mo-Sa 08:00-19:00",
+        address: { streetAddress: "Cra. 32 #13 36", addressLocality: "Puerto Asís" },
+      });
+
+      fireEvent.click(screen.getByRole("link", { name: "Ver catálogo" }));
+      expect(document.title).toBe("Título compartido");
+      expect(description.content).toBe("Descripción compartida");
+      expect(document.head.querySelector('link[rel="canonical"]')).not.toBeInTheDocument();
+      expect(document.querySelector('script[type="application/ld+json"]')).not.toBeInTheDocument();
+    } finally {
+      description.remove();
+      document.title = initialTitle;
+    }
+  });
+
   it.each(["producto", "id"])("redirige el deep link legado ?%s a la ficha", (param) => {
     renderHome(`/?${param}=redmi`);
     expect(screen.getByText("/producto/redmi")).toBeInTheDocument();
