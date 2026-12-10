@@ -3,8 +3,7 @@ import { useConfig } from "../hooks/useConfig";
 import { useOpinions } from "../hooks/useOpinions";
 import { useProducts } from "../hooks/useProducts";
 import { useWhatsappNumber } from "../contexts/whatsapp-number-context";
-import { getProductType } from "../data/financieras";
-import { seleccionarDestacados } from "../utils/featured-products";
+import { seleccionarProductosHome } from "../utils/featured-products";
 import { extractProductSpecs } from "../utils/specs-parser";
 import { formatNumber } from "../utils/formatters";
 import { buildWhatsAppUrl } from "../utils/whatsapp-messages";
@@ -22,27 +21,6 @@ import ReviewsFeed from "./ReviewsFeed";
 import "./landing-page.css";
 
 const brands = ["Apple", "Samsung", "Xiaomi", "Motorola", "Tecno", "Infinix"];
-const featureModels = [/\bredmi note 15 pro\s*(?:\+|plus\b)/i, /\biphone 17 pro max\b/i];
-
-function selectHomeProducts(products: Product[]) {
-  const ranked = seleccionarDestacados(products, undefined, products.length);
-  const phones = ranked.filter((product) => /^(celulares?|tel[eé]fonos?|smartphones?)$/i.test(product.categoria?.trim() ?? ""));
-  const pool = phones.length ? phones : ranked;
-  const preferred = featureModels.map((model) => pool.find((product) => model.test(product.nombre)));
-  const photos = pool.filter((product) => product.imagen?.trim());
-  const hero = photos.find((product) => /\bgalaxy s26 ultra\b/i.test(product.nombre))
-    ?? photos.find((product) => !preferred.includes(product));
-  const remaining = pool.filter((product) => product !== hero && !preferred.includes(product));
-  const featured = preferred.map((product) => product ?? remaining.shift());
-  // Un catálogo chico conserva sus fichas visibles, aunque la apertura reutilice una foto.
-  const rows = featured.filter((product): product is Product => Boolean(product));
-  if (rows.length < 2 && hero) rows.push(hero);
-  const financeImage = photos.find((product) => /\bpoco f8 pro\b/i.test(product.nombre))
-    ?? remaining.find((product) => product.imagen?.trim()
-      && getProductType(product.marca, product.nombre, product.categoria) === "android");
-
-  return { hero: hero ?? photos[0], featured: rows, financeImage };
-}
 
 function FeaturedProduct({ product }: { product: Product }) {
   const { contado, showPromoPrice, priceRegularStr, pricePromoStr } = useProductPricing(product);
@@ -94,7 +72,7 @@ export default function LandingPage() {
     return <Navigate to={`/producto/${targetProductId}`} replace />;
   }
 
-  const { hero, featured, financeImage } = selectHomeProducts(products);
+  const { hero, featured, financeImage } = seleccionarProductosHome(products);
   const { label: address, streetAddress, mapsUrl } = resolveStoreLocation(config);
   const hours = config.horarios?.trim() || DEFAULT_STORE_HOURS;
   const financingUrl = buildWhatsAppUrl(

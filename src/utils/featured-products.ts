@@ -1,3 +1,4 @@
+import { getProductType } from '../data/financieras';
 import type { Product } from '../types';
 
 export const FEATURED_COUNT = 4;
@@ -39,6 +40,26 @@ function hashProductId(id: string, seed: number): number {
   return h;
 }
 
+/** Deduplica por id conservando la primera aparición. */
+function deduplicar(products: Product[]): Product[] {
+  const vistos = new Set<string>();
+  return products.filter((p) => {
+    const id = String(p.id);
+    if (vistos.has(id)) return false;
+    vistos.add(id);
+    return true;
+  });
+}
+
+/** Ordena el pool con la rotación diaria determinística (FNV-1a + seed del día). */
+function ordenarPorDia(pool: Product[], fecha: Date): Product[] {
+  const seed = daySeed(fecha);
+  return [...pool].sort(
+    (a, b) =>
+      hashProductId(String(a.id), seed) - hashProductId(String(b.id), seed),
+  );
+}
+
 /**
  * Selecciona los productos destacados de la página de inicio:
  * 1. Rotación diaria determinística sobre TODO el catálogo elegible — mismo
@@ -54,21 +75,37 @@ export function seleccionarDestacados(
   fecha: Date = new Date(),
   count: number = FEATURED_COUNT,
 ): Product[] {
-  const seed = daySeed(fecha);
-  const vistos = new Set<string>();
-  const pool = products.filter((p) => {
-    const id = String(p.id);
-    if (vistos.has(id)) return false;
-    vistos.add(id);
-    return true;
-  });
+  return ordenarPorDia(deduplicar(products), fecha).slice(0, count);
+}
 
-  return [...pool]
-    .sort(
-      (a, b) =>
-        hashProductId(String(a.id), seed) - hashProductId(String(b.id), seed),
-    )
-    .slice(0, count);
+/**
+ * Pool del home en modo manual: si el admin marcó productos con
+ * `esDestacado`, solo ellos rotan por día (si hay más de `count` marcados,
+ * rotan `count` por día) y, si marcados < `count`, se completan con productos
+ * NO marcados (rotación diaria, sin duplicados y sin volver a incluir
+ * marcados).
+ *
+ * Devuelve `null` cuando NINGÚN producto está marcado → el caller cae en el
+ * comportamiento legacy (rotación sobre todo el catálogo).
+ */
+export function seleccionarDestacadosMarcados(
+  products: Product[],
+  fecha: Date = new Date(),
+  count: number = FEATURED_COUNT,
+): Product[] | null {
+  const unicos = deduplicar(products);
+  const marcados = unicos.filter((p) => p.esDestacado);
+  if (marcados.length === 0) return null;
+
+  const elegidos = ordenarPorDia(marcados, fecha).slice(0, count);
+  if (elegidos.length < count) {
+    const resto = ordenarPorDia(
+      unicos.filter((p) => !p.esDestacado),
+      fecha,
+    );
+    elegidos.push(...resto.slice(0, count - elegidos.length));
+  }
+  return elegidos;
 }
 
 /**
@@ -100,4 +137,61 @@ export function mezclarPorVisita<T>(items: readonly T[], seed: number): T[] {
     resultado[j] = tmp;
   }
   return resultado;
+}
+
+/** Modelos forzados en modo legacy: si el catálogo los tiene, mandan en la sección. */
+const featureModels = [/\bredmi note 15 pro\s*(?:\+|plus\b)/i, /\biphone 17 pro max\b/i];
+
+/**
+ * Selecciona los productos de la página de inicio: apertura (hero), tarjetas
+ * de "Equipos destacados" y foto de la sección de financiación.
+ *
+ * - Modo manual (≥1 producto con `esDestacado`): manda la selección del
+ *   admin — el pool son solo los marcados (rotación diaria, completados con
+ *   no marcados si faltan) y NO se aplican los regex hardcodeados.
+ * - Modo legacy (0 marcados): idéntico al comportamiento anterior — rotación
+ *   diaria sobre todo el catálogo + los dos modelos forzados por regex.
+ */
+export function seleccionarProductosHome(
+  products: Product[],
+  fecha: Date = new Date(),
+) {
+  const marcados = seleccionarDestacadosMarcados(products, fecha, FEATURED_COUNT);
+
+  if (marcados) {
+    const photos = marcados.filter((product) => product.imagen?.trim());
+    const hero = photos.find((product) => /\bgalaxy s26 ultra\b/i.test(product.nombre))
+      ?? photos[0];
+    const rows = marcados.filter((product) => product !== hero);
+    if (rows.length < 2 && hero) rows.push(hero);
+    // La foto de financiación no es parte de "Equipos destacados": se calcula
+    // sobre el catálogo completo para no perderla si el admin marca solo
+    // equipos que no califican.
+    const ranked = seleccionarDestacados(products, fecha, products.length);
+    const photosTotal = ranked.filter((product) => product.imagen?.trim());
+    const financeImage = photosTotal.find((product) => /\bpoco f8 pro\b/i.test(product.nombre))
+      ?? photosTotal.find((product) => product !== hero
+        && product.imagen?.trim()
+        && getProductType(product.marca, product.nombre, product.categoria) === "android");
+
+    return { hero: hero ?? photos[0], featured: rows, financeImage };
+  }
+
+  const ranked = seleccionarDestacados(products, fecha, products.length);
+  const phones = ranked.filter((product) => /^(celulares?|tel[eé]fonos?|smartphones?)$/i.test(product.categoria?.trim() ?? ""));
+  const pool = phones.length ? phones : ranked;
+  const preferred = featureModels.map((model) => pool.find((product) => model.test(product.nombre)));
+  const photos = pool.filter((product) => product.imagen?.trim());
+  const hero = photos.find((product) => /\bgalaxy s26 ultra\b/i.test(product.nombre))
+    ?? photos.find((product) => !preferred.includes(product));
+  const remaining = pool.filter((product) => product !== hero && !preferred.includes(product));
+  const featured = preferred.map((product) => product ?? remaining.shift());
+  // Un catálogo chico conserva sus fichas visibles, aunque la apertura reutilice una foto.
+  const rows = featured.filter((product): product is Product => Boolean(product));
+  if (rows.length < 2 && hero) rows.push(hero);
+  const financeImage = photos.find((product) => /\bpoco f8 pro\b/i.test(product.nombre))
+    ?? remaining.find((product) => product.imagen?.trim()
+      && getProductType(product.marca, product.nombre, product.categoria) === "android");
+
+  return { hero: hero ?? photos[0], featured: rows, financeImage };
 }
