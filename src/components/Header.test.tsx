@@ -168,7 +168,22 @@ describe('Header Component & Top Trust Bar', () => {
     expect(menuToggle).toHaveFocus();
   });
 
-  it('abre el único carrito desde el menú con el conteo persistido y Atrás cierra el panel', async () => {
+  it('cierra desde la X del panel y conserva la sección activa', () => {
+    mockUseConfig.mockReturnValue({ config: {}, isLoading: false, error: null });
+    renderHeader(['/catalogo']);
+
+    const toggle = screen.getByRole('button', { name: 'Abrir menú' });
+    fireEvent.click(toggle);
+    const menu = screen.getByRole('dialog', { name: 'Menú' });
+    expect(within(menu).getByRole('link', { name: 'Catálogo' })).toHaveAttribute('aria-current', 'page');
+
+    fireEvent.click(within(menu).getByRole('button', { name: 'Cerrar menú' }));
+    expect(screen.queryByRole('dialog', { name: 'Menú' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/catalogo');
+    expect(toggle).toHaveFocus();
+  });
+
+  it('abre el carrito desde el encabezado con el conteo persistido y Atrás cierra el panel', async () => {
     mockUseConfig.mockReturnValue({ config: {}, isLoading: false, error: null });
     localStorage.setItem('gio-tech-cart', JSON.stringify([{
       itemId: 'p1-contado', productId: 'p1', nombre: 'Teléfono', imagen: '',
@@ -177,25 +192,26 @@ describe('Header Component & Top Trust Bar', () => {
     renderHeader(['/catalogo?marca=Apple'], true);
 
     const menuToggle = screen.getByRole('button', { name: 'Abrir menú' });
-    const desktopCart = screen.getByRole('button', { name: 'Carrito (2 productos)' });
-    expect(desktopCart).toHaveClass('d-none', 'd-lg-inline-flex');
+    const cartToggle = screen.getByRole('button', { name: 'Carrito (2 productos)' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     fireEvent.click(menuToggle);
     const menu = screen.getByRole('dialog', { name: 'Menú' });
-    fireEvent.click(within(menu).getByRole('button', { name: 'Carrito (2 productos)' }));
+    expect(within(menu).queryByRole('button', { name: /Carrito/ })).not.toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole('button', { name: 'Cerrar menú' }));
+    fireEvent.click(cartToggle);
 
     expect(screen.queryByRole('dialog', { name: 'Menú' })).not.toBeInTheDocument();
     const cart = screen.getByRole('dialog', { name: 'Tu carrito (2)' });
     expect(within(cart).getByText('Teléfono')).toBeInTheDocument();
     fireEvent.click(within(cart).getByRole('button', { name: 'Aumentar cantidad' }));
     expect(screen.getByRole('dialog', { name: 'Tu carrito (3)' })).toBeInTheDocument();
-    expect(desktopCart).toHaveAccessibleName('Carrito (3 productos)');
+    expect(cartToggle).toHaveAccessibleName('Carrito (3 productos)');
 
     fireEvent.click(screen.getByText('Atrás', { selector: 'button' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByTestId('location')).toHaveTextContent('/catalogo?marca=Apple');
-    expect(menuToggle).toHaveFocus();
+    expect(cartToggle).toHaveFocus();
 
     fireEvent.click(screen.getByRole('button', { name: 'Adelante' }));
     expect(screen.getByRole('dialog', { name: 'Tu carrito (3)' })).toBeInTheDocument();

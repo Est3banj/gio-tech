@@ -24,7 +24,7 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
   const location = useLocation();
   const navigate = useNavigate();
   const menuToggle = useRef<HTMLButtonElement>(null);
-  const desktopCart = useRef<HTMLButtonElement>(null);
+  const cartToggle = useRef<HTMLButtonElement>(null);
   const closingKey = useRef<string | null>(null);
   const isMobileMenuOpen = location.state?.headerOverlay === "menu";
   const isCartOpen = cartEnabled && location.state?.headerOverlay === "cart";
@@ -34,7 +34,6 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
   const openOverlay = (headerOverlay: "menu" | "cart") => {
     navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, {
       state: { ...location.state, headerOverlay },
-      replace: isMobileMenuOpen,
     });
   };
 
@@ -69,8 +68,7 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
 
   const restoreCartFocus = () => {
     if (isMobileMenuOpen) return;
-    const trigger = window.matchMedia(DESKTOP_MEDIA).matches ? desktopCart : menuToggle;
-    trigger.current?.focus({ preventScroll: true });
+    cartToggle.current?.focus({ preventScroll: true });
   };
 
   const [scrolled, setScrolled] = useState(false);
@@ -97,14 +95,6 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
   const isHalloween = isThemeActive && currentThemeName === 'halloween';
   const isBlackFriday = isThemeActive && currentThemeName === 'blackfriday';
   const cartLabel = `Carrito (${cartCount} ${cartCount === 1 ? "producto" : "productos"})`;
-  const cartButtonContent = (
-    <>
-      <i className="bi bi-cart3" aria-hidden="true" />
-      <span>Carrito</span>
-      <span className="header-cart-count">{cartCount}</span>
-    </>
-  );
-
   const renderTrustContent = () => (
     <>
       {isValentine && (
@@ -174,7 +164,7 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
   );
 
   return (
-    <header className={`gio-header ${isSolid || isMobileMenuOpen ? "scrolled" : ""}`}>
+    <header className={`gio-header${isSolid || isMobileMenuOpen ? " scrolled" : ""}${isMobileMenuOpen ? " mobile-menu-open" : ""}`}>
       {/* Decor Halloween: wrapper propio recortado (NO overflow en el header) */}
       <HalloweenHeaderDecor />
 
@@ -218,16 +208,20 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
           <div className="header-actions d-flex align-items-center gap-2 gap-md-3">
             {cartEnabled && (
               <button
-                ref={desktopCart}
+                ref={cartToggle}
                 type="button"
-                className="header-cart-button d-none d-lg-inline-flex"
+                className="header-cart-button"
                 onClick={() => openOverlay("cart")}
                 aria-label={cartLabel}
                 aria-haspopup="dialog"
                 aria-expanded={isCartOpen}
                 aria-controls={CART_DRAWER_ID}
               >
-                {cartButtonContent}
+                <i className="bi bi-cart3" aria-hidden="true" />
+                <span className="header-cart-text">Carrito</span>
+                <span className={`header-cart-count${cartCount === 0 ? " header-cart-count-empty" : ""}`}>
+                  {cartCount}
+                </span>
               </button>
             )}
             <button
@@ -251,7 +245,9 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
 
       <Modal
         id={MOBILE_MENU_ID}
-        aria-labelledby={`${MOBILE_MENU_ID}-title`}
+        aria-label="Menú"
+        className="header-mobile-menu-overlay"
+        backdropClassName="header-mobile-menu-backdrop"
         dialogClassName="header-mobile-menu"
         animation={false}
         show={isMobileMenuOpen}
@@ -259,10 +255,15 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
         restoreFocus={!isCartOpen}
         restoreFocusOptions={{ preventScroll: true }}
       >
-        <Modal.Header closeButton closeLabel="Cerrar menú">
-          <Modal.Title id={`${MOBILE_MENU_ID}-title`}>Menú</Modal.Title>
-        </Modal.Header>
         <Modal.Body>
+          <button
+            type="button"
+            className="mobile-menu-toggle mobile-menu-close"
+            aria-label="Cerrar menú"
+            onClick={closeOverlay}
+          >
+            <i className="bi bi-x-lg" aria-hidden="true" />
+          </button>
           <nav aria-label="Navegación móvil">
             <ul className="mobile-nav-list">
               {navLinks.map(({ to, label }) => (
@@ -272,20 +273,6 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
                   </Link>
                 </li>
               ))}
-              {cartEnabled && (
-                <li>
-                  <button
-                    type="button"
-                    className="mobile-nav-link header-cart-button"
-                    onClick={() => openOverlay("cart")}
-                    aria-label={cartLabel}
-                    aria-haspopup="dialog"
-                    aria-controls={CART_DRAWER_ID}
-                  >
-                    {cartButtonContent}
-                  </button>
-                </li>
-              )}
             </ul>
           </nav>
         </Modal.Body>
