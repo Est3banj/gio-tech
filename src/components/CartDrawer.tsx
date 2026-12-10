@@ -1,4 +1,3 @@
-// src/components/CartFloatingButton.tsx
 import React, { useState } from 'react';
 import { Button, Offcanvas, ListGroup, Form } from 'react-bootstrap';
 import { useCart } from '../contexts/cart-context';
@@ -26,7 +25,15 @@ const MUNICIPIOS_PUTUMAYO = [
   'Otro / Fuera de Putumayo',
 ];
 
-const CartFloatingButton: React.FC = () => {
+export const CART_DRAWER_ID = 'store-cart';
+
+interface CartDrawerProps {
+  show: boolean;
+  onHide: () => void;
+  onExited?: () => void;
+}
+
+const CartDrawer: React.FC<CartDrawerProps> = ({ show, onHide, onExited }) => {
   const {
     cartItems,
     removeFromCart,
@@ -36,14 +43,10 @@ const CartFloatingButton: React.FC = () => {
     cartCount,
   } = useCart();
   const phoneNumber = useWhatsappNumber();
-  const [show, setShow] = useState(false);
   const [nombreCliente, setNombreCliente] = useState('');
   const [municipioCliente, setMunicipioCliente] = useState('Puerto Asís');
   const [otroMunicipio, setOtroMunicipio] = useState('');
   const [aceptaTerminos, setAceptaTerminos] = useState(false);
-
-  const handleClose = () => setShow(false);
-  const handleShow = () => setShow(true);
 
   const municipioFinal = municipioCliente === 'Otro / Fuera de Putumayo'
     ? (otroMunicipio.trim() || 'Fuera de Putumayo')
@@ -75,7 +78,7 @@ const CartFloatingButton: React.FC = () => {
       trackLead();
     }
     recordLegalConsent('checkout');
-    handleClose();
+    onHide();
   };
 
   const whatsappMessage = appendConsentEvidence(
@@ -92,15 +95,6 @@ const CartFloatingButton: React.FC = () => {
   return (
     <>
       <style>{`
-        @media (max-width: 768px) {
-          .floating-cart-btn {
-            bottom: 20px !important;
-            right: 18px !important;
-            width: 48px !important;
-            height: 48px !important;
-            font-size: 1.25rem !important;
-          }
-        }
         .cart-item-qty-btn {
           width: 28px;
           height: 28px;
@@ -118,39 +112,19 @@ const CartFloatingButton: React.FC = () => {
           font-size: 0.9rem;
         }
       `}</style>
-      <Button
-        variant="danger"
-        className="floating-cart-btn rounded-circle shadow-lg"
-        onClick={handleShow}
-        aria-label={`Ver carrito de cotización (${cartCount} productos)`}
-        style={{
-          position: 'fixed',
-          bottom: '20px',
-          right: '20px',
-          width: '60px',
-          height: '60px',
-          fontSize: '1.5rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 1050,
-          backgroundColor: 'var(--gio-red)',
-          borderColor: 'var(--gio-red)',
-        }}
+      <Offcanvas
+        id={CART_DRAWER_ID}
+        aria-labelledby={`${CART_DRAWER_ID}-title`}
+        show={show}
+        onHide={onHide}
+        onExited={onExited}
+        restoreFocus={false}
+        placement="end"
+        style={{ maxWidth: '420px', width: '100%' }}
       >
-        <i className="bi bi-cart"></i>
-        {cartCount > 0 && (
-          <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger border border-light">
-            {cartCount}
-            <span className="visually-hidden">productos en lista</span>
-          </span>
-        )}
-      </Button>
-
-      <Offcanvas show={show} onHide={handleClose} placement="end" style={{ maxWidth: '420px', width: '100%' }}>
-        <Offcanvas.Header closeButton className="border-bottom">
-          <Offcanvas.Title className="fw-bold fs-5">
-            <i className="bi bi-cart3 me-2 text-danger"></i> Tu Carrito ({cartCount})
+        <Offcanvas.Header closeButton closeLabel="Cerrar carrito" className="border-bottom">
+          <Offcanvas.Title id={`${CART_DRAWER_ID}-title`} className="fw-bold fs-5">
+            <i className="bi bi-cart3 me-2 text-danger" aria-hidden="true"></i> Tu carrito ({cartCount})
           </Offcanvas.Title>
         </Offcanvas.Header>
         <Offcanvas.Body className="d-flex flex-column p-3">
@@ -158,7 +132,7 @@ const CartFloatingButton: React.FC = () => {
             <div className="text-center text-muted flex-grow-1 d-flex flex-column align-items-center justify-content-center">
               <i className="bi bi-cart-x text-muted mb-3" style={{ fontSize: '3rem' }}></i>
               <p className="mb-0 fw-semibold">Tu carrito de cotización está vacío.</p>
-              <small className="text-muted">¡Añadí algunos productos del catálogo para cotizar!</small>
+              <small className="text-muted">Agrega productos del catálogo para cotizar.</small>
             </div>
           ) : (
             <>
@@ -353,5 +327,5 @@ const CartFloatingButton: React.FC = () => {
   );
 };
 
-export default CartFloatingButton;
+export default CartDrawer;
 

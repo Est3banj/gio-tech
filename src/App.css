@@ -522,12 +522,19 @@ a:focus-visible,
   justify-content: space-between;
   align-items: center;
   width: 100%;
+  max-width: 75rem;
+  padding-inline: 0;
 }
 
 /* ─── Brand & Logo ──────────────────────────────────────── */
 .header-brand {
   display: flex;
   align-items: center;
+  min-width: 0;
+}
+
+.header-brand a {
+  min-width: 0;
 }
 
 .gio-logo {
@@ -543,12 +550,20 @@ a:focus-visible,
 }
 
 .header-title {
+  display: block;
+  overflow: hidden;
+  color: var(--text-primary);
   font-size: 1.25rem;
   letter-spacing: -0.02em;
-  transition: color var(--trans-base);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ─── Navigation Links (Desktop) ────────────────────────── */
+.header-nav-desktop {
+  flex-shrink: 0;
+}
+
 .header-nav-desktop .nav {
   gap: 0.35rem;
 }
@@ -584,6 +599,35 @@ a:focus-visible,
 .header-actions {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
+}
+
+.header-cart-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: .5rem .75rem;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: .875rem;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+
+.header-cart-count {
+  display: inline-grid;
+  min-width: 24px;
+  min-height: 24px;
+  padding-inline: var(--space-1);
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--gio-red-soft);
+  color: var(--text-link);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .theme-toggle-btn {
@@ -611,104 +655,124 @@ a:focus-visible,
 }
 
 .mobile-menu-toggle {
-  background: transparent !important;
-  border: none !important;
-  color: var(--text-nav) !important;
-  width: 38px;
-  height: 38px;
-  display: flex !important;
+  background: var(--bg-card);
+  border: 1px solid var(--border-input);
+  color: var(--text-nav);
+  width: 44px;
+  height: 44px;
+  display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: all var(--trans-base);
-  outline: none !important;
-  box-shadow: none !important;
   font-size: 1.25rem;
   border-radius: var(--radius-sm);
+  touch-action: manipulation;
 }
 
-@media (min-width: 992px) {
-  .mobile-menu-toggle {
-    display: none !important;
-  }
+.mobile-menu-toggle:active,
+.header-cart-button:active {
+  background-color: var(--bg-active);
 }
 
-@media (hover: hover) {
-  .mobile-menu-toggle:hover {
-    background-color: var(--bg-hover) !important;
-    color: var(--gio-red) !important;
-  }
+.header-cart-button:focus-visible,
+.header-mobile-menu .btn-close:focus-visible {
+  outline: 2px solid var(--text-link);
+  outline-offset: 2px;
 }
 
-/* ─── Mobile Menu Overlay ────────────────────────────────── */
-.mobile-nav-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  background-color: var(--bg-card);
-  z-index: 999;
-  transform: translateY(-100%);
-  opacity: 0;
-  visibility: hidden;
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
-  border-bottom: 1px solid var(--border-color);
-  overflow-y: auto;
-  padding-top: calc(85px + env(safe-area-inset-top));
-  padding-bottom: env(safe-area-inset-bottom);
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
+/* ─── Menú móvil ─── */
+.header-mobile-menu {
+  max-width: min(100% - 2rem, 343px);
+  margin: calc(1rem + env(safe-area-inset-top, 0px)) auto calc(1rem + env(safe-area-inset-bottom, 0px));
 }
 
-.mobile-nav-overlay.open {
-  transform: translateY(0);
-  opacity: 1;
-  visibility: visible;
+.header-mobile-menu .modal-content {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.header-mobile-menu .modal-header {
+  margin-inline: var(--space-4);
+  padding: var(--space-2) 0;
+  border-color: var(--border-color);
+}
+
+.header-mobile-menu .modal-title {
+  font-size: 1.4375rem;
+  font-weight: 700;
+}
+
+.header-mobile-menu .btn-close {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  touch-action: manipulation;
+}
+
+.dark-mode .header-mobile-menu .btn-close {
+  filter: invert(1);
+}
+
+.header-mobile-menu .modal-body {
+  padding: 0 var(--space-4) var(--space-6);
 }
 
 .mobile-nav-list {
-  list-style: none !important;
-  padding: 1.5rem !important;
-  margin: 0 !important;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mobile-nav-list li + li {
+  border-top: 1px solid var(--border-color);
 }
 
 .mobile-nav-link {
-  display: block;
-  font-size: 1.35rem;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 59px;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: .9375rem;
   font-weight: 600;
-  color: var(--text-primary) !important;
-  text-decoration: none !important;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-sm);
-  transition: all var(--trans-base);
+  text-decoration: none;
+  touch-action: manipulation;
 }
 
-@media (hover: hover) {
+.mobile-nav-link .header-cart-count {
+  margin-inline-start: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mobile-menu-toggle:hover,
+  .header-cart-button:hover {
+    background-color: var(--bg-hover);
+  }
+
   .mobile-nav-link:hover {
-    color: var(--gio-red) !important;
-    background-color: var(--gio-red-soft);
+    color: var(--text-link);
   }
 }
 
-.mobile-nav-link.active {
-  color: var(--gio-red) !important;
-  background-color: var(--gio-red-soft);
+.mobile-nav-link[aria-current="page"] {
+  color: var(--text-link);
 }
 
 /* ─── Mobile Responsive Header Adjustments ──────────────── */
-@media (max-width: 768px) {
+@media (max-width: 991px) {
   .gio-header-main {
-    padding: 0.5rem 1rem;
+    padding: 0.375rem 1rem;
   }
   .gio-header.scrolled .gio-header-main {
-    padding: 0.35rem 1rem;
+    padding: 0.125rem 1rem;
   }
   .gio-top-trust-bar {
     height: 32px;
@@ -720,6 +784,10 @@ a:focus-visible,
   }
   .gio-header.scrolled .gio-logo {
     height: 34px;
+  }
+
+  .header-title {
+    font-size: 1.0625rem;
   }
 }
 
