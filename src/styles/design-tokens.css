@@ -51,15 +51,15 @@
 /* ─── SEMANTIC COLOR SYSTEM (Light Mode Default) ───────────── */
 :root {
   /* Backgrounds — Nexton clean neutrals */
-  --bg-app: #F8F8F8;
-  --bg-primary: #F8F8F8;
+  --bg-app: #FFFFFF;
+  --bg-primary: #FFFFFF;
   --bg-secondary: #FFFFFF;
   --bg-tertiary: #F3F4F6;
   --bg-card: #FFFFFF;
   --bg-input: #FFFFFF;
   --bg-modal: #FFFFFF;
   --bg-filter: #F3F4F6;
-  --bg-header: rgba(248, 248, 248, 0.85);
+  --bg-header: rgba(255, 255, 255, 0.85);
   --bg-hover: #F3F4F6;
   --bg-active: #E5E7EB;
   --bg-disabled: #F3F4F6;

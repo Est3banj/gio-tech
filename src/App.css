@@ -251,7 +251,6 @@ button:focus-visible,
 .product-cta-btn:focus-visible,
 .btn-card-action-pro:focus-visible,
 .segmented-btn:focus-visible,
-.theme-toggle-btn:focus-visible,
 .mobile-menu-toggle:focus-visible {
   outline: 2px solid var(--gio-red) !important;
   outline-offset: 2px !important;
@@ -630,30 +629,6 @@ a:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 
-.theme-toggle-btn {
-  background: var(--bg-hover);
-  border: 1px solid var(--border-color);
-  color: var(--text-nav);
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all var(--trans-base);
-  font-size: 0.95rem;
-}
-
-@media (hover: hover) {
-  .theme-toggle-btn:hover {
-    background: var(--gio-red-soft);
-    color: var(--gio-red);
-    border-color: var(--gio-red);
-    transform: scale(1.05);
-  }
-}
-
 .mobile-menu-toggle {
   background: var(--bg-card);
   border: 1px solid var(--border-input);
@@ -814,19 +789,39 @@ a:focus-visible,
   transition: all var(--trans-base) !important;
 }
 
-/* ─── Footer (Diseño Minimalista Estilo Apple / Stripe) ── */
+/* ─── Pie de tienda: paleta oscura fija ── */
 .gio-footer {
+  --bg-card: #171B25;
+  --bg-hover: #202633;
+  --border-color: #353D4C;
+  --text-primary: #FFFFFF;
+  --text-secondary: #E0E5EE;
+  --text-muted: #B4BECE;
+  --footer-accent: #FF91A3;
+  --footer-green: #65DF97;
+  --text-link: var(--footer-accent);
+
   background-color: var(--bg-card);
   color: var(--text-secondary);
   padding: 3rem 0 calc(1.5rem + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--border-color);
+  border-top: 3px solid var(--gio-red);
   font-size: 0.85rem;
-  transition: background-color var(--trans-base), border-color var(--trans-base);
 }
 
-.dark-mode .gio-footer {
-  background-color: #0b1120;
-  border-top-color: rgba(255, 255, 255, 0.08);
+.gio-footer :is(a, button):focus-visible {
+  outline-color: var(--footer-accent);
+}
+
+.gio-footer .footer-location-pin {
+  color: var(--footer-accent);
+}
+
+.footer-green-icon {
+  color: var(--footer-green);
+}
+
+.footer-nequi-icon {
+  color: var(--footer-accent);
 }
 
 /* Marca */
@@ -884,12 +879,6 @@ a:focus-visible,
   transition: color var(--trans-base), background-color var(--trans-base), border-color var(--trans-base), transform var(--trans-base);
 }
 
-.dark-mode .footer-social-badge {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.08);
-  color: var(--text-muted);
-}
-
 @media (hover: hover) {
   .footer-social-badge:hover {
     transform: translateY(-2px);
@@ -914,6 +903,7 @@ a:focus-visible,
   .footer-social-badge.social-whatsapp:hover {
     background: #25d366;
     border-color: #25d366;
+    color: #171B25;
   }
 }
 
@@ -966,7 +956,7 @@ a:focus-visible,
 
 @media (hover: hover) {
   .footer-nav-link:hover {
-    color: var(--gio-red);
+    color: var(--footer-accent);
     transform: translateX(2px);
   }
 
@@ -994,6 +984,8 @@ a:focus-visible,
 }
 
 .footer-address-link {
+  display: inline-flex;
+  align-items: baseline;
   color: var(--text-secondary);
   text-decoration: none;
   line-height: 1.45;
@@ -1002,7 +994,7 @@ a:focus-visible,
 
 @media (hover: hover) {
   .footer-address-link:hover {
-    color: var(--gio-red);
+    color: var(--footer-accent);
   }
 }
 
@@ -1020,12 +1012,12 @@ a:focus-visible,
 
 @media (hover: hover) {
   .footer-phone-link:hover {
-    color: var(--gio-red);
+    color: var(--footer-accent);
   }
 }
 
 .footer-whatsapp-text-link {
-  color: #25d366;
+  color: var(--footer-green);
   text-decoration: none;
   font-weight: 600;
   transition: opacity var(--trans-base);
@@ -1034,7 +1026,7 @@ a:focus-visible,
 @media (hover: hover) {
   .footer-whatsapp-text-link:hover {
     opacity: 0.85;
-    color: #25d366;
+    color: var(--footer-green);
   }
 }
 
@@ -1044,11 +1036,6 @@ a:focus-visible,
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 0.65rem 1rem;
-}
-
-.dark-mode .footer-finance-ribbon {
-  background: rgba(255, 255, 255, 0.02);
-  border-color: rgba(255, 255, 255, 0.06);
 }
 
 .footer-ribbon-content {
@@ -1086,20 +1073,10 @@ a:focus-visible,
   transition: transform var(--trans-base), box-shadow var(--trans-base), border-color var(--trans-base);
 }
 
-.dark-mode .finance-logo-card {
-  background: #ffffff;
-  border-color: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-}
-
 @media (hover: hover) {
   .finance-logo-card:hover {
     transform: translateY(-1px);
     box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
-  }
-
-  .dark-mode .finance-logo-card:hover {
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
   }
 }
 
@@ -1140,15 +1117,9 @@ a:focus-visible,
   line-height: 1;
 }
 
-.dark-mode .payment-chip {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
-}
-
 @media (hover: hover) {
   .payment-chip:hover {
-    border-color: var(--gio-red);
+    border-color: var(--footer-accent);
     color: var(--text-primary);
     transform: translateY(-1px);
   }
@@ -1157,10 +1128,6 @@ a:focus-visible,
 /* Sub-footer / Copyright & Derechos Reservados */
 .footer-bottom {
   border-top-color: var(--border-color) !important;
-}
-
-.dark-mode .footer-bottom {
-  border-top-color: rgba(255, 255, 255, 0.06) !important;
 }
 
 .footer-copy-text {
@@ -1173,6 +1140,13 @@ a:focus-visible,
 .footer-copy-text strong {
   color: var(--text-primary);
   font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+  .gio-footer {
+    /* Deja el aviso legal por encima del acceso flotante a WhatsApp. */
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
 }
 
 
@@ -3621,28 +3595,6 @@ textarea.st-input {
 .admin-ext-icon {
   font-size: 0.72rem;
   opacity: 0.7;
-}
-
-.admin-topbar-icon-btn {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  border-radius: 8px;
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: all var(--trans-base);
-}
-
-@media (hover: hover) {
-  .admin-topbar-icon-btn:hover {
-    background: var(--gio-red-soft);
-    color: var(--gio-red);
-    border-color: var(--gio-red);
-  }
 }
 
 /* Topbar User Profile Zone & Logout */

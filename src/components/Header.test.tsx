@@ -4,8 +4,6 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import Header from './Header';
 import { DEFAULT_STORE_ADDRESS } from '../data/store-location';
-import { ThemeModeProvider } from '../contexts/ThemeModeContext';
-import { THEME_PREFERENCE_KEY } from '../contexts/theme-mode-context';
 import { CartProvider } from '../contexts/CartContext';
 import { WhatsappNumberContext } from '../contexts/whatsapp-number-context';
 import type { UseConfigReturn } from '../hooks/useConfig';
@@ -32,14 +30,12 @@ function HistoryControls() {
 const renderHeader = (initialEntries = ['/'], cartEnabled = false) => {
   return render(
     <MemoryRouter initialEntries={initialEntries}>
-      <ThemeModeProvider>
-        <WhatsappNumberContext.Provider value="573247349128">
-          <CartProvider>
-            <Header cartEnabled={cartEnabled} />
-            <HistoryControls />
-          </CartProvider>
-        </WhatsappNumberContext.Provider>
-      </ThemeModeProvider>
+      <WhatsappNumberContext.Provider value="573247349128">
+        <CartProvider>
+          <Header cartEnabled={cartEnabled} />
+          <HistoryControls />
+        </CartProvider>
+      </WhatsappNumberContext.Provider>
     </MemoryRouter>
   );
 };
@@ -134,7 +130,7 @@ describe('Header Component & Top Trust Bar', () => {
     expect(container.querySelector('.bi-shield-check.text-success')).toBeInTheDocument();
   });
 
-  it('toggles dark mode when theme button is clicked', () => {
+  it('does not offer a dark mode toggle', () => {
     mockUseConfig.mockReturnValue({
       config: {},
       isLoading: false,
@@ -143,16 +139,7 @@ describe('Header Component & Top Trust Bar', () => {
 
     renderHeader();
 
-    const toggleBtn = screen.getByRole('button', { name: 'Cambiar a modo oscuro' });
-    expect(toggleBtn).toBeInTheDocument();
-
-    fireEvent.click(toggleBtn);
-    expect(document.body.classList.contains('dark-mode')).toBe(true);
-    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('dark');
-
-    fireEvent.click(toggleBtn);
-    expect(document.body.classList.contains('dark-mode')).toBe(false);
-    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('light');
+    expect(screen.queryByRole('button', { name: /modo (claro|oscuro)/i })).not.toBeInTheDocument();
   });
 
   it('abre el menú móvil y cierra con Escape devolviendo el foco', async () => {

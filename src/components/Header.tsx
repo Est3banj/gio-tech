@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Modal from "react-bootstrap/Modal";
-import { useConfig, useThemeMode } from "../hooks";
+import { useConfig } from "../hooks";
 import { useCart } from "../contexts/cart-context";
 import { toDisplayUrl } from "./common/image-blank-detection";
 import { HalloweenHeaderDecor } from "./HalloweenDecor";
@@ -19,7 +19,6 @@ const navLinks = [
 
 export default function Header({ cartEnabled = false }: { cartEnabled?: boolean }) {
   const { config } = useConfig();
-  const { isDarkMode, toggleTheme } = useThemeMode();
   const { cartCount } = useCart();
   const location = useLocation();
   const navigate = useNavigate();
@@ -227,16 +226,6 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
           </nav>
 
           <div className="header-actions d-flex align-items-center gap-2 gap-md-3">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="theme-toggle-btn"
-              title={isDarkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-              aria-label={isDarkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-            >
-              <i className={`bi ${isDarkMode ? "bi-sun-fill" : "bi-moon-fill"}`} aria-hidden="true"></i>
-            </button>
-
             {cartEnabled && (
               <button
                 ref={desktopCart}

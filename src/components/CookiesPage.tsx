@@ -1,15 +1,14 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { openCookiePreferences } from '../services/consent.service';
-import { THEME_PREFERENCE_KEY } from '../contexts/theme-mode-context';
 
 const CATEGORIES = [
   {
     id: 'necesarias',
     name: 'Necesarias',
     always: true,
-    what: `localStorage: gio-tech-cart, gio-tech-recent-searches, ${THEME_PREFERENCE_KEY}, currentAsesorId y gio-cookie-consent-v1 · sessionStorage: gio_welcome_seen_sess_v1`,
+    what: 'localStorage: gio-tech-cart, gio-tech-recent-searches, currentAsesorId y gio-cookie-consent-v1 · sessionStorage: gio_welcome_seen_sess_v1',
     purpose:
-      'Carrito de cotización, búsquedas recientes, modo claro/oscuro, asesor asignado, modal de bienvenida y tu elección de consentimiento.',
+      'Carrito de cotización, búsquedas recientes, asesor asignado, modal de bienvenida y tu elección de consentimiento.',
     when: 'Siempre activas. Sin ellas el sitio no funciona.',
   },
   {

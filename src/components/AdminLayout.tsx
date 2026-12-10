@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { useAuth, useThemeMode } from "../hooks";
+import { useAuth } from "../hooks";
 
 export interface AdminLayoutStats {
   totalProductos?: number;
@@ -92,7 +92,6 @@ function AdminLayout({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const { user, logout } = useAuth();
-  const { isDarkMode: darkMode, toggleTheme: toggleDarkMode } = useThemeMode();
   const navigate = useNavigate();
 
   const handleLogout = async () => {
@@ -271,17 +270,6 @@ function AdminLayout({
               <span className="d-none d-sm-inline">Ver Tienda</span>
               <i className="bi bi-box-arrow-up-right admin-ext-icon" aria-hidden="true" />
             </Link>
-
-            {/* Unified Theme Toggle */}
-            <button
-              type="button"
-              className="admin-topbar-icon-btn"
-              onClick={toggleDarkMode}
-              title={darkMode ? "Activar Modo Claro" : "Activar Modo Oscuro"}
-              aria-label={darkMode ? "Activar Modo Claro" : "Activar Modo Oscuro"}
-            >
-              <i className={`bi ${darkMode ? "bi-sun-fill" : "bi-moon-stars-fill"}`} />
-            </button>
 
             {/* Topbar User Profile & Logout */}
             <div className="admin-topbar-user-zone">

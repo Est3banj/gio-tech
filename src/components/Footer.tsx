@@ -155,7 +155,7 @@ const Footer: React.FC = () => {
             <h3 className="footer-col-heading">Sede Puerto Asís</h3>
             <div className="footer-location-info">
               <div className="footer-location-row mb-2">
-                <i className="bi bi-geo-alt me-2 text-danger flex-shrink-0 mt-1" aria-hidden="true"></i>
+                <i className="bi bi-geo-alt me-2 footer-location-pin flex-shrink-0 mt-1" aria-hidden="true"></i>
                 <a
                   href={mapsUrl}
                   target="_blank"
@@ -181,7 +181,7 @@ const Footer: React.FC = () => {
               )}
               {whatsappNumber && (
                 <div className="footer-location-row">
-                  <i className="bi bi-whatsapp me-2 text-success flex-shrink-0 mt-1" aria-hidden="true"></i>
+                  <i className="bi bi-whatsapp me-2 footer-green-icon flex-shrink-0 mt-1" aria-hidden="true"></i>
                   <a
                     href={`https://wa.me/${whatsappNumber}`}
                     target="_blank"
@@ -226,13 +226,13 @@ const Footer: React.FC = () => {
               <span className="footer-ribbon-title">Medios de Pago:</span>
               <div className="footer-payment-chips d-flex flex-wrap align-items-center justify-content-center gap-2">
                 <span className="payment-chip">
-                  <i className="bi bi-phone text-primary me-1" aria-hidden="true"></i>Nequi
+                  <i className="bi bi-phone footer-nequi-icon me-1" aria-hidden="true"></i>Nequi
                 </span>
                 <span className="payment-chip">
                   <i className="bi bi-bank text-warning me-1" aria-hidden="true"></i>Bancolombia
                 </span>
                 <span className="payment-chip">
-                  <i className="bi bi-cash-stack text-success me-1" aria-hidden="true"></i>Efectivo en Tienda
+                  <i className="bi bi-cash-stack footer-green-icon me-1" aria-hidden="true"></i>Efectivo en Tienda
                 </span>
               </div>
             </div>
