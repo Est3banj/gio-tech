@@ -20,7 +20,8 @@ const PlanCuotas: React.FC<PlanCuotasProps> = ({
   cuotas6Str,
   cuotas8Str,
 }) => {
-  const [selectedTerm, setSelectedTerm] = useState<'16q' | '8m'>('16q');
+  const [preferredTerm, setSelectedTerm] = useState<'16q' | '8m'>('16q');
+  const selectedTerm = (preferredTerm === '16q' && cuotas6Str) || !cuotas8Str ? '16q' : '8m';
 
   // Si no hay cuotas válidas para mostrar, no renderizamos nada (evita guiones o simulador vacío)
   if (solo12Meses) {
@@ -33,7 +34,7 @@ const PlanCuotas: React.FC<PlanCuotasProps> = ({
     <div className="simulator-container mt-3">
       <div className="simulator-header d-flex justify-content-between align-items-center mb-2">
         <span className="simulator-title">
-          <i className="bi bi-calculator me-1 text-primary"></i> Simulador de Financiación
+          <i className="bi bi-calculator me-1 text-primary" aria-hidden="true"></i> Cuotas informadas
         </span>
         {cuotaInicial > 0 && (
           <span className="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style={{ fontSize: '0.78rem' }}>
@@ -50,30 +51,29 @@ const PlanCuotas: React.FC<PlanCuotasProps> = ({
           <p className="mb-1 text-center fs-5 fw-bold" style={{ color: 'var(--brand-blue)' }}>
             12 cuotas mensuales de {cuotas12Str}
           </p>
-          <small className="text-muted d-block">
-            Financiación a 1 año con tasa preferencial
-          </small>
         </div>
       ) : (
         <div className="cuotas-simulator-interactive">
           {/* ─── Selector de Plazos Interactivo ─── */}
           <div className="cuotas-term-pills mb-3">
-            <button
+            {cuotas6Str && <button
               type="button"
+              aria-pressed={selectedTerm === '16q'}
               className={`cuota-term-pill ${selectedTerm === '16q' ? 'active' : ''}`}
               onClick={() => setSelectedTerm('16q')}
             >
               <span>16 Quincenas</span>
               <small>Recomendado</small>
-            </button>
-            <button
+            </button>}
+            {cuotas8Str && <button
               type="button"
+              aria-pressed={selectedTerm === '8m'}
               className={`cuota-term-pill ${selectedTerm === '8m' ? 'active' : ''}`}
               onClick={() => setSelectedTerm('8m')}
             >
               <span>8 Meses</span>
               <small>Mensual</small>
-            </button>
+            </button>}
           </div>
 
           {/* ─── Tarjeta de Resumen Reactivo ─── */}
@@ -100,8 +100,8 @@ const PlanCuotas: React.FC<PlanCuotasProps> = ({
 
             {/* Texto de compatibilidad para tests e información completa */}
             <div className="plan-standard-box-hidden-text mt-2 pt-2 border-top" style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              <p className="mb-1"><strong>16 cuotas quincenales:</strong> <span style={{ color: 'var(--text-primary)' }}>{cuotas6Str}</span></p>
-              <p className="mb-0"><strong>8 cuotas mensuales:</strong> <span style={{ color: 'var(--text-primary)' }}>{cuotas8Str}</span></p>
+              {cuotas6Str && <p className="mb-1"><strong>16 cuotas quincenales:</strong> <span style={{ color: 'var(--text-primary)' }}>{cuotas6Str}</span></p>}
+              {cuotas8Str && <p className="mb-0"><strong>8 cuotas mensuales:</strong> <span style={{ color: 'var(--text-primary)' }}>{cuotas8Str}</span></p>}
             </div>
           </div>
         </div>

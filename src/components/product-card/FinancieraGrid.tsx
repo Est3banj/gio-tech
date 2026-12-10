@@ -1,54 +1,31 @@
-// src/components/product-card/FinancieraGrid.tsx
-import type React from "react";
-import { Row, Col } from "react-bootstrap";
 import { FINANCIERAS } from "../../data/financieras";
 import type { Financiera } from "../../types";
 
 interface FinancieraGridProps {
   financierasDisponibles: Financiera[];
-  onSelect: (f: Financiera) => void;
+  onSelect: (financiera: Financiera) => void;
 }
 
-const FinancieraGrid: React.FC<FinancieraGridProps> = ({ financierasDisponibles, onSelect }) => (
-  <>
-    <h6 className="modal-section-title">Elige una financiera</h6>
-    <Row className="g-3">
-      {FINANCIERAS.map((f) => {
-        const isAvailable = financierasDisponibles.some((df) => df.id === f.id);
+export default function FinancieraGrid({ financierasDisponibles, onSelect }: FinancieraGridProps) {
+  return (
+    <ul className="purchase-providers" aria-label="Financieras">
+      {FINANCIERAS.map((provider) => {
+        const available = financierasDisponibles.some(({ id }) => id === provider.id);
         return (
-          <Col xs={6} key={f.id}>
-            <div
-              className={`financiera-card${!isAvailable ? ' financiera-card-disabled' : ''}`}
-              role={isAvailable ? 'button' : undefined}
-              tabIndex={isAvailable ? 0 : -1}
-              aria-disabled={isAvailable ? undefined : true}
-              onClick={isAvailable ? () => onSelect(f) : undefined}
-              onKeyDown={
-                isAvailable
-                  ? (event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      onSelect(f);
-                    }
-                  : undefined
-              }
+          <li key={provider.id}>
+            <button
+              type="button"
+              className={`purchase-provider${available ? "" : " financiera-card-disabled"}`}
+              disabled={!available}
+              onClick={() => onSelect(provider)}
             >
-              <img src={f.logo} alt={f.nombre} loading="lazy" />
-              <div className="financiera-name">{f.nombre}</div>
-              <span className={`financiera-badge ${f.tipo === 'autovalidacion' ? 'badge-autovalidacion' : 'badge-asesor'}`}>
-                {f.tipo === 'autovalidacion' ? 'Autovalidación' : 'Asesor'}
-              </span>
-              {!isAvailable && (
-                <div className="text-muted small mt-1" style={{ fontSize: '0.7rem', lineHeight: 1.2 }}>
-                  No disponible<br />para este producto
-                </div>
-              )}
-            </div>
-          </Col>
+              <strong>{provider.nombre}</strong>
+              <span>{provider.tipo === "autovalidacion" ? "Autovalidación" : "Asesor"}</span>
+              {!available && <span>No disponible para este equipo</span>}
+            </button>
+          </li>
         );
       })}
-    </Row>
-  </>
-);
-
-export default FinancieraGrid;
+    </ul>
+  );
+}

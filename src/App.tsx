@@ -81,7 +81,7 @@ function AppContent() {
     const fromMenu = previousLocation.current.state?.headerOverlay === "menu";
     previousLocation.current = location;
     if ((navigationType === "PUSH" || (fromMenu && navigationType === "REPLACE"))
-      && !location.hash && !location.state?.headerOverlay) {
+      && !location.hash && !location.state?.headerOverlay && !location.state?.productPurchase) {
       window.scrollTo(0, 0);
     }
   }, [location, navigationType]);

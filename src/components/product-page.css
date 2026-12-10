@@ -1,981 +1,434 @@
-/* ============================================================
-   src/components/product-page.css
-   NEXTON-STYLE PRODUCT PAGE — GIO TECH
-   ============================================================ */
-
-/* ─── Page Layout ─────────────────────────────────────────── */
 .product-page {
-  min-height: 100vh;
-  min-height: 100dvh;
-  background: var(--bg-primary);
-}
-
-.product-page-loading,
-.product-page-not-found,
-.product-page-load-error {
-  min-height: 60vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* ─── Breadcrumb ──────────────────────────────────────────── */
-.product-breadcrumb {
-  /* El header es fixed (85px desktop) y siempre sólido en /producto: sin
-     este offset el breadcrumb y el control "Volver al catálogo" quedaban
-     100% debajo del header (z-index 1000) — nadie podía verlos ni
-     clickearlos. Mismos valores que .banner-section (patrón del codebase
-     para compensar el header fixed). */
-  padding: 104px 0 1rem;
-  border-bottom: 1px solid var(--border-color);
+  padding: calc(96px + env(safe-area-inset-top, 0px)) 0 var(--space-12);
   background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  overflow-wrap: anywhere;
 }
 
-@media (max-width: 991px) {
-  .product-breadcrumb {
-    padding-top: 86px;
-  }
+.product-container {
+  width: min(100% - 2rem, 75rem);
+  margin-inline: auto;
 }
 
-@media (max-width: 576px) {
-  .product-breadcrumb {
-    padding-top: 82px;
-  }
-}
-
-.product-breadcrumb .breadcrumb {
-  font-size: 0.85rem;
-}
-
-.product-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
-  content: "/";
-  color: var(--text-tertiary);
-}
-
-.product-breadcrumb .breadcrumb-item a {
-  transition: color var(--trans-fast);
-}
-
-@media (hover: hover) {
-  .product-breadcrumb .breadcrumb-item a:hover {
-    color: var(--color-brand-primary);
-  }
-}
-
-/* ─── Volver al catálogo ────────────────────────────────────── */
-.product-back-link {
+.product-back-link,
+.product-text-button {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 0.5rem;
-  color: var(--text-link);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
-  border-radius: var(--radius-sm);
-}
-
-.product-back-link:focus-visible {
-  outline: 2px solid var(--text-link);
-  outline-offset: 3px;
-}
-
-@media (hover: hover) {
-  .product-back-link:hover {
-    text-decoration: underline;
-  }
-}
-
-/* ─── Main Layout ─────────────────────────────────────────── */
-.product-main {
-  padding: 2.5rem 0 4rem;
-}
-
-/* Sangrado de sección full-bleed (≤991px). El container vive en
-   design-tokens.css: padding var(--space-6) y --space-4 bajo 576px.
-   Exponer esa medida como custom property deja que .product-buybox
-   sangre sus hairlines al borde del viewport SIN duplicar los valores
-   del container (si el container cambia, cambia acá). */
-.product-main > .container {
-  --product-bleed: var(--space-6);
-}
-
-@media (max-width: 576px) {
-  .product-main > .container {
-    --product-bleed: var(--space-4);
-  }
-}
-
-.product-page-grid {
-  display: grid;
-  /* minmax(0, 1fr) y NO 1fr: el carrusel de recomendados (slides fijas de
-     230px) le daba a la columna una min-content de 1198px y reventaba el
-     layout a 375 (viewport 375 → grid 1198). Con min 0 la columna mide el
-     contenedor y el overflow lo absorbe el scroller. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2rem;
-}
-
-/* Fila 2 a ancho completo: descripción + recomendados cruzan TODAS las
-   columnas. Sin sticky (decisión de usuario) ya no hay runway que
-   proteger, y dejarlos en la columna izquierda dejaba un vacío a la
-   derecha que "cortaba" la sección de recomendados (viewport ancho:
-   carrusel de 728px + hueco muerto de 560px al lado). */
-.product-lower {
-  grid-column: 1 / -1;
-}
-
-@media (min-width: 992px) {
-  /* Arquitectura de 2 columnas arriba (patrón ML):
-     - Fila 1: galería (col izq) + panel de compra (col der).
-     - Fila 2: .product-lower a ancho completo (ver regla arriba).
-     460px = ancho de la caja de compra ya validado en 992/1024. */
-  .product-page-grid {
-    grid-template-columns: minmax(0, 1fr) 460px;
-    gap: 1.5rem;
-  }
-
-  .product-details {
-    grid-column: 2;
-    grid-row: 1;
-  }
-}
-
-@media (min-width: 1200px) {
-  /* ≥1200 la caja se queda en 560 (mismo orden de magnitud que su diseño:
-     CTAs en 1 track, igual que ya pasaba en 992-1199) y la izquierda
-     gana ancho: 556 en 1200, 728 en 1440/1920 → recomendados 2×270 /
-     2×356 (antes 2×271 / 2×314 con 1fr 1fr). */
-  .product-page-grid {
-    grid-template-columns: minmax(0, 1fr) 560px;
-  }
-}
-
-/* ─── LEFT: GALLERY ───────────────────────────────────────── */
-.product-gallery {
-  /* Sin sticky: la galería es la fila 1 de la columna izquierda y debajo
-     viven descripción + recomendados (.product-lower). Un sticky con
-     runway = alto propio no se mueve, y con runway mayor taparía esos
-     bloques (mismo solape que tenía la buybox). El anclaje visual lo hace
-     la buybox de la derecha. */
-  min-width: 0;
-}
-
-.product-gallery-main {
-  margin-bottom: 1rem;
-}
-
-.product-gallery-viewport {
-  background: var(--color-neutral-50);
-  border: 1px solid var(--color-neutral-200);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-}
-
-/* Mismo registro CLARO que .product-image-stage en la card (token
-   neutral-100, NO un valor nuevo): las fotos de producto tienen fondo
-   claro y sobre neutral-800 quedaban oscuras sobre oscura. Borde
-   neutral-200 = hairline clara igual que en light, para que el bloque
-   se lea igual que la card. */
-.dark-mode .product-gallery-viewport {
-  background: var(--color-neutral-100);
-  border-color: var(--color-neutral-200);
-}
-
-.product-main-image {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  transition: transform var(--trans-base);
-}
-
-@media (hover: hover) {
-  .product-gallery-viewport:hover .product-main-image {
-    transform: scale(1.02);
-  }
-}
-
-/* Thumbnails */
-.product-gallery-thumbs {
-  display: flex;
-  gap: 0.75rem;
-  overflow-x: auto;
-  padding: 0.5rem 0.25rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-neutral-300) transparent;
-}
-
-.product-gallery-thumbs::-webkit-scrollbar {
-  height: 6px;
-}
-
-.product-gallery-thumbs::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.product-gallery-thumbs::-webkit-scrollbar-thumb {
-  background: var(--color-neutral-300);
-  border-radius: 3px;
-}
-
-.product-thumb {
-  flex: 0 0 80px;
-  height: 80px;
-  border: 2px solid transparent;
-  border-radius: var(--radius-sm);
-  background: var(--color-neutral-50);
-  overflow: hidden;
-  cursor: pointer;
-  transition: all var(--trans-fast);
+  gap: var(--space-2);
+  min-height: 44px;
   padding: 0;
+  color: var(--text-link);
+  text-decoration: none;
+  touch-action: manipulation;
 }
 
-.product-thumb:hover {
-  border-color: var(--color-brand-primary);
+.product-back-link {
+  margin-bottom: var(--space-2);
+  color: var(--text-secondary);
+  font-size: .875rem;
 }
 
-.product-thumb.active {
-  border-color: var(--color-brand-primary);
-  box-shadow: 0 0 0 2px var(--color-brand-primary-light);
+.product-text-button {
+  border: 0;
+  background: transparent;
+  font-weight: 600;
 }
 
-/* Miniaturas: mismo criterio que el viewport y que la card — la foto
-   se apoya sobre neutral-100, no sobre fondo oscuro. */
-.dark-mode .product-thumb {
-  background: var(--color-neutral-100);
+.product-layout {
+  display: grid;
+  grid-template-areas: "identity" "gallery" "commerce";
+  gap: var(--space-6);
 }
 
-.product-thumb-image {
+.product-identity { grid-area: identity; }
+.product-gallery { grid-area: gallery; }
+.product-commerce { grid-area: commerce; }
+
+.product-identity h1 {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.75rem, 1.35rem + 2vw, 2.875rem);
+  font-weight: 800;
+  letter-spacing: -.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.product-identity p,
+.product-gallery figcaption > span,
+.product-quote p,
+.product-quote h3,
+.purchase-credit-note,
+.purchase-product-name {
+  color: var(--text-secondary);
+}
+
+.product-identity p,
+.product-quote p {
+  margin: 0;
+}
+
+.product-gallery {
+  min-width: 0;
+  margin: 0;
+}
+
+.product-image-frame {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: clamp(12rem, 53vw, 24rem);
+  place-items: center;
+}
+
+.product-image-frame img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 0.5rem;
 }
 
-.product-gallery-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 0.5rem;
-}
-
-.product-gallery-actions .btn {
-  width: 40px;
-  height: 40px;
-  padding: 0;
+.product-gallery figcaption {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--border-color);
+  font-size: .8125rem;
 }
 
-/* ─── RIGHT: DETAILS ──────────────────────────────────────── */
-.product-details {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
-
-.product-header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.product-brand-tag {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-tertiary);
-}
-
-/* Scope `h1.`: .product-title también la usan las cards (ProductCardView)
-   y esta regla — product-page.css carga DESPUÉS de product-card.css —
-   les imponía 36px/700 a los títulos de card. Medido: en /producto/:id
-   las cards de recomendados tenían título 36px vs 16px en /catalogo.
-   Jerarquía ML ("el precio manda"): 24/600 desktop < precio 28/600. */
-h1.product-title {
-  font-size: clamp(1.375rem, 2vw, 1.5rem);
-  font-weight: 600;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  margin: 0;
-}
-
-/* Specs Rail */
-.product-specs-rail {
+.product-thumbnails {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--border-color);
-  border-bottom: 1px solid var(--border-color);
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* Scope al contexto de la ficha: product-card.css (carga antes) aplica
-   `margin: 0.3rem 0 0.75rem` a la MISMA clase .product-specs-rail de las
-   cards. Sin este reset, esas rutas se sumaban al gap flex de 24 de
-   .product-details → gaps medidos de 29/36px (huérfanos fuera de la
-   escala 4/8/12/16/24/32). Scoped (0-2-0) para NO tocar el margin de
-   las cards en catálogo/home. */
-.product-details > .product-specs-rail {
-  margin: 0;
-}
-
-.product-specs-rail .spec-chip {
-  font-size: 0.7rem;
-  padding: 0.25rem 0.6rem;
-}
-
-/* Description */
-.product-description {
-  font-size: 0.9375rem;
-  color: var(--text-secondary);
-  line-height: 1.7;
-  padding: 1rem 0;
-  border-top: 1px solid var(--border-color);
-  border-bottom: 1px solid var(--border-color);
-}
-
-/* ─── Pricing ─────────────────────────────────────────────── */
-.product-pricing {
-  padding: 1rem 0;
-  border-top: 1px solid var(--border-color);
-  border-bottom: 1px solid var(--border-color);
-}
-
-/* Precio protagonista (ML PDP: 28px/600 inmutable a 1440 y a 375 —
-   "el precio manda"). Scope .product-pricing para NO tocar el precio de
-   los modales (comparten la clase .modal-price-highlight, 1.2rem/800).
-   --text-link: light = rojo de marca (5.5:1 sobre --bg-primary), dark =
-   el tono claro del enlace (6.4:1); --gio-red fijo daba 3.0:1 en dark. */
-.product-pricing .modal-price-highlight {
-  font-size: 1.75rem;
-  font-weight: 600;
-  line-height: 1.15;
-  color: var(--text-link);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Actions */
-.product-actions {
-  padding: 1rem 0;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.product-action-row {
-  margin-bottom: 0.75rem;
-}
-
-/* Grid de CTAs: 2 columnas cuando hay "Financiar", 1 sola (full-width)
-   cuando solo queda "Comprar por WhatsApp" (auto-fit se adapta solo).
-   264px = ancho mínimo medido para que "Comprar por WhatsApp" (16.8px +
-   icono + padding 32px + border 2px = 230+32+2) quepa en UNA línea.
-   Antes el mínimo era 200px: en la caja de compra (406-504px de ancho
-   útil en 992/1024/1200) se generaban 2 tracks de 197-249px y el label
-   se partía en 2 líneas desbordando el height de 52px. Con 264px:
-   - <1280px viewport → 1 track full-width (patrón ML, 1 línea, 52px)
-   - ≥1440px → 2 tracks de 289px (1 línea cada uno)
-   - móvil ≤576 → 1 track, igual que siempre (target 48px) */
-.product-actions-row {
+.product-thumbnails button {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(264px, 1fr));
-  gap: 0.75rem;
-}
-
-.product-btn-contado {
-  width: 100%;
-  /* min-height y no height: en 992/1024/1200 la caja deja ~197-249px por
-     botón y "Comprar por WhatsApp" (16.8px) se parte en 2 líneas → con
-     height fijo el scrollHeight desbordaba el clientHeight y se recortaba
-     el texto. min-height conserva los 48px cuando entra en 1 línea
-     (1440/1920) y crece si hace falta. 48 = target de acción ML. */
-  min-height: 48px;
-  font-size: 1.05rem;
-  font-weight: 600;
-  border-radius: var(--radius-cta);
-}
-
-/* "Financiar": outline con tokens de marca (sin hex).
-   color = --text-link: el rojo de marca da 3.02 en dark; el borde rojo
-   se mantiene (no es texto, 3.02 ≥ 3.0 para UI). */
-.product-btn-financiar {
-  width: 100%;
-  min-height: 48px; /* ver nota en .product-btn-contado */
-  font-size: 1.05rem;
-  font-weight: 600;
-  border-radius: var(--radius-cta);
-  border-color: var(--color-brand-primary);
-  color: var(--text-link);
-}
-
-/* Radius 6 de los CTAs: App.css pinta `#root .btn-primary { --radius-sm
-   !important }` (1-1-0) y le gana a las reglas de componente (0-1-0), así
-   que hace falta ganarle en especificidad + !important SIN tocar la regla
-   global (afectaría a todos los btn-primary del sitio). */
-#root .product-buybox .btn-primary,
-#root .product-buybox .btn-outline-primary {
-  border-radius: var(--radius-cta) !important;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .product-btn-financiar:hover {
-    background: var(--color-brand-primary);
-    border-color: var(--color-brand-primary);
-    color: var(--text-white);
-  }
-}
-
-.product-financing-hint {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--text-tertiary);
-  padding: 0.5rem;
-  background: var(--color-neutral-50);
-  border-radius: var(--radius-sm);
-}
-
-.dark-mode .product-financing-hint {
-  background: var(--color-neutral-800);
-}
-
-/* Acción terciaria "Agregar al carrito". Con la barra sticky móvil
-   eliminada (patrón ML: 0 fixed en móvil) el carrito se agrega DESDE el
-   buybox: NO es un tercer CTA de compra (la spec cierra 2 CTAs:
-   WhatsApp + Financiar) sino una acción fantasma subordinada, y
-   conserva el requisito "Agregar al carrito agrega de verdad" +
-   trackAddToCart (spec product-detail / analytics-consent).
-   --text-link: 5.5:1 en light, 6.4:1 en dark sobre --bg-primary. */
-.product-btn-addcart {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  /* 48 = misma altura que WhatsApp/Financiar (antes 44: los tres CTAs
-     apilados medían 48/48/44 y la fila quedaba despareja). */
-  min-height: 48px;
-  margin-top: 0.75rem;
-  /* padding 0.5rem 1rem = 16px horizontal (checklist ≥16). */
-  padding: 0.5rem 1rem;
-  /* 1rem = 16px, igual que los otros CTAs (antes 0.9rem/14.4px). */
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--text-link);
-  background: transparent;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  padding: var(--space-1);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-cta);
-  transition: background var(--trans-fast), border-color var(--trans-fast);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  touch-action: manipulation;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .product-btn-addcart:hover {
-    background: var(--color-brand-primary-soft);
-    border-color: var(--color-brand-primary);
-  }
+.product-thumbnails button[aria-pressed="true"] {
+  border-color: var(--text-link);
 }
 
-.product-btn-addcart:focus-visible {
+.product-thumbnails img {
+  max-width: 100%;
+  max-height: 46px;
+  object-fit: contain;
+}
+
+.product-buybox h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.product-quote,
+.product-actions {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.product-quote {
+  padding: var(--space-3) 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card);
+  background: var(--bg-primary);
+}
+
+.product-quote > div { padding-inline: clamp(.625rem, 2vw, 1.25rem); }
+.product-quote > div + div { border-inline-start: 1px solid var(--border-color); }
+
+.product-quote h3 {
+  margin: 0 0 var(--space-1);
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.product-quote strong,
+.product-quote .product-card-price {
+  font-size: clamp(1.125rem, .98rem + .55vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.product-quote p {
+  margin-top: var(--space-2);
+  font-size: .75rem;
+}
+
+.product-actions {
+  gap: var(--space-3);
+  margin-block: var(--space-4) var(--space-2);
+}
+
+.product-button {
+  display: inline-flex;
+  min-height: 48px;
+  justify-content: center;
+  align-items: center;
+  padding: .625rem .875rem;
+  border: 1px solid var(--border-input);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+.product-button-primary {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-primary);
+  color: #fff;
+}
+
+.product-button:disabled { opacity: .55; }
+.product-button:not(:disabled):active { background: var(--bg-active); }
+.product-button-primary:not(:disabled):active { background: var(--color-brand-primary-dark); }
+
+.product-page :is(a, button, summary):focus-visible,
+.product-purchase-dialog :is(a, button, input, select, summary):focus-visible {
   outline: 2px solid var(--text-link);
   outline-offset: 2px;
 }
 
-/* ─── Purchase Box (SECCIÓN de la ficha, sticky en desktop) ─────────
-   Envuelve .product-pricing + .product-actions. NO es una card: usa el
-   MISMO lenguaje de separación que .product-specs-rail y
-   .product-description (bloque plano sin fondo, sin radio y sin sombra,
-   delimitado por hairlines de 1px). Antes llevaba borde completo +
-   radius 8 + sombra 0 1px 2px + fondo --bg-primary: eso la leía como
-   widget pegado sobre la página, no como parte de la ficha (ref ML:
-   "buybox = borde 1px y YA, sombra cero").
-   background: transparent y NO --bg-primary: la sección pinta el fondo
-   de la página. Pintarla de --bg-card rompía los contrasts verificados
-   (financiar 6.41 → 5.31, precio 3.0 → 2.5); no pintarla conserva esos
-   ratios idénticos porque el fondo efectivo no cambia.
-   position:sticky solo ≥992px; la clase .buybox-sticky se agrega cuando
-   step === 'product' (ProductPage.tsx), así en el wizard de crédito la
-   sección queda en flujo normal. En ≤991px la compra vive 100% en flujo
-   (0 elementos fixed en móvil, patrón MercadoLibre): sin barra sticky. */
-.product-buybox {
-  background: transparent;
-  border: 0;
-  border-top: 1px solid var(--border-color);
-  border-bottom: 1px solid var(--border-color);
-  border-radius: 0;
-  box-shadow: none;
-  padding: 1rem 0;
-}
-
-/* Los hairlines propio de cada fila sobran contra los de la SECCIÓN:
-   pricing no pinta border-top (lo pinta la sección) pero SÍ conserva su
-   border-bottom, que es la línea que separa precio de CTAs. Actions no
-   pinta border-bottom (lo pinta la sección). padding 0 en las filas: el
-   aire lo da la sección (1rem). */
-.product-buybox .product-pricing {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.product-buybox .product-actions {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
-/* La sección de compra NO usa position:sticky — el usuario decidió que
-   debe bajar con el scroll como parte natural de la ficha (sin "flotar"
-   por encima del contenido). Compra en flujo en TODOS los breakpoints. */
-
-/* Focus dentro de la sección (teclado): anillo con --text-link. --text-link
-   en dark es #F87171 → 6.3:1 contra --bg-primary (#111827); el rojo de
-   marca daba 2.97:1 (apenas el mínimo de 3:1 para UI). En light es el rojo
-   de marca → 5.9:1. No toca el color de texto de los CTAs → los contrasts
-   W1/W2 verificados quedan intactos. Scope ≥992 para no pintar el anillo
-   en la sección móvil.
-   Sin .buybox-sticky:hover: con la card eliminada no queda borde que
-   cambiar, y un hover sobre toda la sección se leía como widget. */
-@media (min-width: 992px) {
-  .buybox-sticky:focus-within {
-    outline: 2px solid var(--text-link);
-    outline-offset: 2px;
-  }
-}
-
-/* Benefits */
-.product-benefits {
+.product-btn-addcart {
   display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  padding: 1rem 0;
-}
-
-.benefit-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.benefit-item i {
-  color: var(--color-brand-primary);
-  font-size: 1.1rem;
-}
-
-/* ─── Step Content (Payment/Financing) ────────────────────── */
-.product-step-content {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 1050;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
+  width: fit-content;
+  margin-inline: auto;
   justify-content: center;
-  padding: 1.5rem;
-  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
-  padding-top: calc(1.5rem + env(safe-area-inset-top));
-  padding-left: calc(1.5rem + env(safe-area-inset-left));
-  padding-right: calc(1.5rem + env(safe-area-inset-right));
-  /* Entrada animada al montar. El patrón original dependía de la clase
-     `.open`, que NINGÚN JS agregaba → overlay y panel quedaban en opacity:0
-     (invisible). La visibilidad ahora vive en la keyframe, sin clase. */
-  animation: product-step-overlay-in var(--trans-fast) both;
 }
 
-@keyframes product-step-overlay-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.product-step-content > div {
-  background: var(--bg-modal);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-xl);
-  max-width: 480px;
-  width: 100%;
-  max-height: calc(90vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  overflow-y: auto;
-  box-shadow: var(--shadow-xl);
-  animation: product-step-panel-in var(--trans-modal) var(--ease-out) both;
-}
-
-@keyframes product-step-panel-in {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.step-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 1rem 1.5rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.step-header .btn-link {
+.product-cart-confirmation {
+  margin: 0;
   color: var(--text-secondary);
-  font-weight: 500;
-}
-
-@media (hover: hover) {
-  .step-header .btn-link:hover {
-    color: var(--color-brand-primary);
-  }
-}
-
-.step-content {
-  padding: 1.5rem;
-}
-
-.step-title {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 1.5rem;
   text-align: center;
-  /* El título del paso de crédito muestra SOLO el logo de la financiera
-     (el wordmark ya va dentro del asset). Flex centrado: mantiene la caja
-     estable en todos los breakpoints y centra el fallback de texto cuando
-     el logo no carga (el img sin CSS caía a 800×140+ y rompía el panel). */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  font-size: .8125rem;
 }
 
-/* Slot del logo de financiera en el header del formulario de crédito.
-   Altura fija + object-fit contain: el asset manda la proporción y NUNCA
-   desborda el título (sistecredito.webp es 800×140, esmiopcion 1401×501).
-   Sin logo (onError) el img se oculta con .d-none y entra el fallback. */
-.financiera-logo-sm {
-  height: 32px;
-  width: auto;
-  max-width: 150px;
-  object-fit: contain;
-  flex: 0 1 auto;
-}
-
-/* Fallback ÚNICO del header: solo se renderiza si el logo falló (o no existe).
-   Nunca coexiste con el img — es lo mismo que dice el aria-label del h3. */
-.financiera-name-fallback {
-  font-size: inherit;
-  font-weight: inherit;
-}
-
-.step-content .modal-segmented-control {
-  margin-bottom: 1.5rem;
-}
-
-.step-content .segmented-btn {
-  padding: 1rem 1.5rem;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-.step-content .credit-form-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-
-.step-content .btn-validar {
-  height: 48px;
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-/* ─── Recommended Section (carrusel scroll-snap, huella ML) ──
-   Grilla → CARRUSEL horizontal con snap y huella fija (ref: ML
-   "Recomendados = carrusel snap con huella fija, no grid"): la longitud
-   vertical deja de crecer con el inventario y el layout no se reorganiza
-   bajo el pulgar. Cards 230px fijos + imagen 1:1 + gap 12 (ML). */
-.recommended-section {
-  margin-top: 4rem;
-  padding-top: 2rem;
+.product-shipping {
+  display: grid;
+  justify-items: start;
+  margin-top: var(--space-6);
+  padding-top: var(--space-3);
   border-top: 1px solid var(--border-color);
-  min-width: 0;
 }
 
-.recommended-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.recommended-title {
-  font-size: clamp(1.125rem, 2vw, 1.5rem);
+.product-shipping h2 {
+  margin: 0;
+  font-size: .9375rem;
   font-weight: 600;
-  color: var(--text-primary);
+}
+
+.product-shipping a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-secondary);
+  font-size: .875rem;
+  text-underline-offset: .2em;
+}
+
+.product-section {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border-color);
+}
+
+.product-section h2 {
+  margin: 0 0 var(--space-4);
+  font-size: clamp(1.375rem, 1.2rem + .8vw, 2rem);
+  font-weight: 700;
+}
+
+.product-features {
+  display: grid;
   margin: 0;
 }
 
-/* Flechas: solo en viewports donde el header tiene aire para ellas; el
-   track sigue siendo focuseable y scrolleable con teclado en todos los
-   tamaños. Se renderizan solo cuando hay overflow real (JS). */
-.recommended-nav {
-  display: none;
-  gap: 0.5rem;
-  flex: 0 0 auto;
+.product-features > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--border-color);
+}
+
+.product-features dt { color: var(--text-secondary); font-weight: 500; }
+.product-features dd { margin: 0; font-weight: 700; text-align: end; }
+
+.product-description,
+.product-recommendations > p {
+  margin: var(--space-3) 0 0;
+  color: var(--text-secondary);
+  font-size: .875rem;
+}
+
+.product-description { max-width: 70ch; white-space: pre-line; }
+
+.product-recommendations > ul,
+.purchase-providers {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product-recommendations li { min-width: 0; }
+
+.product-state {
+  padding: var(--space-12) 0;
+  text-align: center;
+}
+
+.product-state h1 { font-size: 1.5rem; }
+
+.product-purchase-dialog {
+  max-width: min(100% - 2rem, 41rem);
+  margin-inline: auto;
+}
+
+.product-purchase-dialog .modal-content {
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  overflow-wrap: anywhere;
+}
+
+.product-purchase-dialog .modal-body {
+  padding: var(--space-4) clamp(1rem, 3vw, 1.5rem);
+  overscroll-behavior: contain;
+}
+
+.purchase-close {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.purchase-close .product-text-button {
+  color: var(--text-primary);
+  font-size: .875rem;
+}
+
+.product-purchase-dialog h2 {
+  margin: 0 0 var(--space-3);
+  font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+  font-weight: 700;
+}
+
+.purchase-option {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-color);
+}
+
+.purchase-option h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
+.purchase-option p { margin: 0; color: var(--text-secondary); font-size: .875rem; }
+.purchase-option .product-button { margin-top: var(--space-2); }
+
+.purchase-credit-note {
+  margin: var(--space-2) 0 var(--space-4);
+  font-size: .875rem;
+}
+
+.purchase-provider {
+  display: grid;
+  width: 100%;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  text-align: start;
+  touch-action: manipulation;
+}
+
+.purchase-provider span { color: var(--text-secondary); font-size: .8125rem; }
+.purchase-provider:disabled { background: var(--bg-disabled); }
+
+.purchase-installments summary {
+  min-height: 44px;
+  padding-block: var(--space-2);
+  color: var(--text-link);
+  cursor: pointer;
+}
+
+.purchase-installments p { font-size: .875rem; }
+
+.purchase-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.purchase-form-actions > button { flex: 1 1 12rem; }
+
+@media (pointer: coarse) {
+  .product-purchase-dialog :is(input, select, textarea) { font-size: 1rem; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-button:not(:disabled):hover,
+  .purchase-provider:not(:disabled):hover { background: var(--bg-hover); }
+  .product-button-primary:not(:disabled):hover { background: var(--color-brand-primary-dark); }
+  .product-page :is(.product-back-link, .product-text-button):hover { text-decoration: underline; }
+}
+
+@media (max-width: 767px) {
+  .product-recommendations .product-card-catalog {
+    display: grid;
+    grid-template-columns: 5.25rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .product-recommendations .product-image-stage {
+    height: 5.5rem;
+  }
+
+  .product-recommendations .product-card-title { padding-inline-end: 2rem; }
+  .product-recommendations .catalog-card-link { min-height: 36px; }
 }
 
 @media (min-width: 576px) {
-  .recommended-nav {
-    display: flex;
-  }
+  .purchase-providers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.recommended-nav-btn {
-  width: 40px;
-  height: 40px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  background: var(--bg-card);
-  color: var(--text-primary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-full);
-  box-shadow: var(--shadow-xs);
-  cursor: pointer;
-  transition: background var(--trans-fast), border-color var(--trans-fast);
-}
+@media (min-width: 768px) {
+  .product-page { padding-top: calc(110px + env(safe-area-inset-top, 0px)); }
+  .product-container { width: min(100% - 3rem, 75rem); }
+  .product-back-link { margin-bottom: var(--space-5); }
 
-.recommended-nav-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.recommended-nav-btn:focus-visible {
-  outline: 2px solid var(--text-link);
-  outline-offset: 2px;
-}
-
-/* Hover SOLO con puntero fino (en táctil no hay hover sticks). */
-@media (hover: hover) and (pointer: fine) {
-  .recommended-nav-btn:not(:disabled):hover {
-    background: var(--bg-hover);
-    border-color: var(--color-neutral-300);
-  }
-}
-
-/* Track scrolleable: focuseable (tabindex=0 + role/aria-label en TSX) para
-   que el teclado pueda desplazarlo con las flechas. Scrollbar oculta: la
-   señal de "hay más" es el peek parcial de la 2ª card (patrón ML). */
-.recommended-track {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  min-width: 0;
-  padding: 2px 2px 8px;
-  margin: -2px -2px -8px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.recommended-track::-webkit-scrollbar {
-  display: none;
-}
-
-.recommended-track:focus-visible {
-  outline: 2px solid var(--text-link);
-  outline-offset: 4px;
-}
-
-/* Huella fija (ML: ~230×350). 224px + gap 12 = paso 236: a 375 caben
-   1.5 cards (peek de la 2ª), a 768 y 1440 caben 3 completas con la 4ª
-   asomando (24px en 1440) → siempre hay señal de "hay más". */
-.recommended-slide {
-  flex: 0 0 224px;
-  min-width: 0;
-  scroll-snap-align: start;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Alturas iguales sin depender del contenido: la slide se estira en la
-   línea flex y la card llena con flex:1 (height:100% del componente no
-   resuelve contra un padre auto). */
-.recommended-slide .product-card {
-  height: auto;
-  flex: 1 1 auto;
-}
-
-/* Imagen 1:1 (ML reco card 230×230), sin altura fija de 220px. */
-.recommended-track .product-image-stage {
-  height: auto;
-  aspect-ratio: 1;
-  padding: 1rem;
-}
-
-.recommended-track .product-card-content {
-  padding: 1rem;
-}
-
-/* En el carrusel las chips de specs sobran: 5 chips en 230px ocupaban
-   108px (3 filas) y alargaban la card a 616px. ML no muestra specs en las
-   cards de recomendados — título + precio mandan. El catálogo sigue
-   mostrándolas. */
-.recommended-track .product-specs-rail {
-  display: none;
-}
-
-/* ─── Responsive ──────────────────────────────────────────── */
-@media (max-width: 991px) {
-  .product-gallery {
-    margin-bottom: 2rem;
+  .product-layout {
+    grid-template: "gallery identity" auto "gallery commerce" 1fr / minmax(0, 9fr) minmax(0, 7fr);
+    column-gap: clamp(1.5rem, 3.3vw, 3rem);
+    align-items: start;
   }
 
-  .product-page-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .product-features,
+  .product-recommendations > ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6);
   }
 
-  /* Sección de compra FULL-BLEED (ML móvil): las hairlines superior e
-     inferior sangran al borde del viewport y el contenido conserva el
-     padding del container. Sin radio, sin sombra y sin fondo propio →
-     se lee como "Precio y compra", otra sección de la ficha, igual que
-     Especificaciones o Descripción. El margen negativo es exactamente
-     el padding del container (--product-bleed) así que NO hay overflow
-     horizontal. */
-  .product-buybox {
-    margin-inline: calc(-1 * var(--product-bleed, var(--space-6)));
-    padding-inline: var(--product-bleed, var(--space-6));
-  }
-
-  .product-step-content > div {
-    max-width: 100%;
-    max-height: 85vh;
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  }
-}
-
-@media (max-width: 576px) {
-  .product-main {
-    /* Sin barra sticky no hay nada que reservar abajo: padding de sistema
-       (16 arriba / 64 abajo). */
-    padding: 1.5rem 0 4rem;
-  }
-
-  .product-gallery-viewport {
-    aspect-ratio: 4/3;
-    padding: 1.5rem;
-  }
-
-  /* Móvil: el título baja intensidad (ML 22/600 desktop → título de
-     confirmación en móvil) para que el precio 28/600 mande. */
-  h1.product-title {
-    font-size: 1.125rem;
-    font-weight: 500;
-    line-height: 1.3;
-  }
-
-  .product-actions .btn-lg {
-    /* min-height (no height): `.product-actions .btn-lg` tiene mayor
-       especificidad que `.product-btn-contado { min-height: 48px }`, así
-       que este valor manda en móvil y se mantiene el target de 48px. */
-    min-height: 48px;
-    font-size: 1rem;
-  }
-
-  .step-content {
-    padding: 1rem;
-  }
-
-  .product-benefits {
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-}
-
-/* Hacks que existían SOLO por la barra sticky inferior, reviertidos con su
-   eliminación (ML: 0 elementos fixed en móvil):
-   - .cart-fab-on-product: el FAB del carrito vuelve a bottom:20px igual
-     que en el resto del sitio (medido: FAB bottom-right vs badge WhatsApp
-     bottom-left → sin solape horizontal en ningún breakpoint).
-   - body:has(.product-mobile-cta) .gio-footer: sin sticky no hay nada que
-     compensar en el padding del footer.
-   - body:has(.product-mobile-cta) .whatsapp-container: el badge vuelve a
-     comportarse igual que en las demás rutas (verificado en 375: no pisa
-     el FAB ni el header fijo). */
-
-/* ─── Accesibilidad: foco visible + targets táctiles ─────── */
-.product-buybox .btn:focus-visible,
-.product-gallery-actions .btn:focus-visible,
-.product-thumb:focus-visible,
-.step-header .btn-link:focus-visible {
-  outline: 2px solid var(--text-link);
-  outline-offset: 2px;
-}
-
-@media (max-width: 991px) {
-  /* ≥44px en táctil: el share de la galería medía 40px y el "Volver/Cerrar"
-     del wizard eran links de texto sin área de toque mínima. */
-  .product-gallery-actions .btn {
-    width: 44px;
-    height: 44px;
-  }
-
-  .step-header .btn-link {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-  }
-}
-
-/* ─── Print Styles ────────────────────────────────────────── */
-@media print {
-  .product-gallery-thumbs,
-  .product-gallery-actions,
-  .product-actions,
-  .product-benefits,
-  .product-step-content,
-  .recommended-nav {
-    display: none !important;
-  }
-
-  /* En papel no hay scroll: el carrusel de recomendados se imprime como
-     grilla de 2 columnas, sin recorte horizontal. */
-  .recommended-track {
-    display: grid !important;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    overflow: visible !important;
-  }
-
-  .recommended-slide {
-    width: auto;
-  }
-
-  /* En papel no hay scroll: la caja de compra vuelve a ser un bloque plano. */
-  .product-buybox {
-    border: 0;
-    box-shadow: none;
-    padding: 0;
-  }
-
-  .product-page-grid {
-    display: block;
-  }
+  .product-features > div { display: block; }
+  .product-features dd { margin-top: var(--space-2); font-size: 1.375rem; text-align: start; }
 }

@@ -16,11 +16,10 @@ describe('PlanCuotas', () => {
       />
     );
 
-    expect(screen.getByText('Simulador de Financiación')).toBeInTheDocument();
+    expect(screen.getByText('Cuotas informadas')).toBeInTheDocument();
     expect(screen.getByText(/Cuota inicial: \$500\.000/)).toBeInTheDocument();
     expect(screen.getByText('PLAN ESPECIAL EXCLUSIVO')).toBeInTheDocument();
     expect(screen.getByText('12 cuotas mensuales de $350.000')).toBeInTheDocument();
-    expect(screen.getByText('Financiación a 1 año con tasa preferencial')).toBeInTheDocument();
 
     // Must NOT render pills in solo12Meses
     expect(screen.queryByText('16 Quincenas')).not.toBeInTheDocument();
@@ -41,7 +40,7 @@ describe('PlanCuotas', () => {
       />
     );
 
-    expect(screen.getByText('Simulador de Financiación')).toBeInTheDocument();
+    expect(screen.getByText('Cuotas informadas')).toBeInTheDocument();
     // Cuota inicial badge should NOT appear if 0
     expect(screen.queryByText(/Cuota inicial:/)).not.toBeInTheDocument();
 
@@ -92,7 +91,7 @@ describe('PlanCuotas', () => {
     );
 
     expect(container.firstChild).toBeNull();
-    expect(screen.queryByText('Simulador de Financiación')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cuotas informadas')).not.toBeInTheDocument();
   });
 
   it('returns null and renders nothing if solo12Meses is true but cuotas12 is missing', () => {
@@ -109,6 +108,6 @@ describe('PlanCuotas', () => {
     );
 
     expect(container.firstChild).toBeNull();
-    expect(screen.queryByText('Simulador de Financiación')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cuotas informadas')).not.toBeInTheDocument();
   });
 });
