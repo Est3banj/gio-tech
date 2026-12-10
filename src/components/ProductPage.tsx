@@ -82,6 +82,8 @@ function ProductDetail({ product, products }: { product: Product; products: Prod
   const location = useLocation();
   const navigate = useNavigate();
   const closingKey = useRef<string | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const hadPurchase = useRef(false);
   const [addedCount, setAddedCount] = useState(0);
   const session = (location.state as { productPurchase?: { id: string; entry: unknown } } | null)?.productPurchase;
   const entry: PurchaseEntry | null = session?.id === product.id && (session.entry === "buy" || session.entry === "credit")
@@ -105,8 +107,26 @@ function ProductDetail({ product, products }: { product: Product; products: Prod
 
   useEffect(() => { closingKey.current = null; }, [location.key]);
 
+  // restoreFocus de react-bootstrap puede perder el foco cuando el diálogo se
+  // desmonta (dev con StrictMode): devolvemos el foco al botón que lo abrió,
+  // igual que hace Header para su menú y su carrito.
+  useEffect(() => {
+    if (entry) {
+      hadPurchase.current = true;
+      return;
+    }
+    if (!hadPurchase.current) return;
+    hadPurchase.current = false;
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener?.isConnected && (document.activeElement === document.body || document.activeElement === null)) {
+      opener.focus({ preventScroll: true });
+    }
+  }, [entry]);
+
   function openPurchase(event: MouseEvent<HTMLButtonElement>, action: PurchaseEntry) {
     event.currentTarget.focus({ preventScroll: true });
+    openerRef.current = event.currentTarget;
     navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, {
       state: { ...location.state, productPurchase: { id: product.id, entry: action } },
     });
