@@ -751,7 +751,7 @@ describe('ProductPage', () => {
       expect(screen.queryByRole('button', { name: /Reintentar/ })).not.toBeInTheDocument()
     })
 
-    it('cargando el catálogo: spinner, ni 404 ni error', () => {
+    it('muestra un esqueleto accesible mientras carga, sin adelantar el 404', () => {
       mockUseProducts.mockReturnValue({
         products: [],
         isLoading: true,
@@ -761,6 +761,7 @@ describe('ProductPage', () => {
       renderPage('/producto/prod-1')
 
       expect(screen.getByRole('status')).toHaveTextContent('Cargando producto')
+      expect(screen.getByRole('status').querySelector('.store-skeleton-product-photo')).toBeInTheDocument()
       expect(screen.queryByText('Producto no encontrado')).not.toBeInTheDocument()
     })
   })

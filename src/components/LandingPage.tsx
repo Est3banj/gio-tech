@@ -15,6 +15,7 @@ import { BrandLogo } from "./BrandLogos";
 import { HalloweenHeroDecor } from "./HalloweenDecor";
 import HomeSeo from "./HomeSeo";
 import ProductImage from "./common/ProductImage";
+import { FeaturedSkeleton, SkeletonBlock } from "./common/StoreSkeleton";
 import { useProductPricing } from "./product-card/useProductPricing";
 import SearchAutocomplete from "./SearchAutocomplete";
 import ReviewsFeed from "./ReviewsFeed";
@@ -93,7 +94,9 @@ export default function LandingPage() {
           </div>
           {(hero || isLoading) && (
             <div className="home-photo home-hero-photo">
-              {hero && <ProductImage src={hero.imagen} alt={hero.nombre} brand={hero.marca} loading="eager" fetchPriority="high" />}
+              {hero
+                ? <ProductImage src={hero.imagen} alt={hero.nombre} brand={hero.marca} loading="eager" fetchPriority="high" />
+                : <SkeletonBlock className="home-hero-photo-placeholder" />}
             </div>
           )}
         </div>
@@ -116,13 +119,12 @@ export default function LandingPage() {
           <p>Precios de contado de referencia (COP).</p>
         </div>
         {featured.map((product) => <FeaturedProduct key={product.id} product={product} />)}
-        {featured.length === 0 && (
+        {featured.length === 0 && (isLoading ? <FeaturedSkeleton /> : (
           <p className="home-featured-status" role="status">
-            {isLoading ? "Cargando equipos destacados…"
-              : error ? "No pudimos cargar los equipos destacados. Puedes consultar disponibilidad por WhatsApp."
+            {error ? "No pudimos cargar los equipos destacados. Puedes consultar disponibilidad por WhatsApp."
               : "Por ahora no hay equipos destacados."}
           </p>
-        )}
+        ))}
         <nav className="home-brands" aria-labelledby="home-brands-title">
           <h3 id="home-brands-title">Explora por marca</h3>
           <ul>

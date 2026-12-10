@@ -4,6 +4,7 @@ import Fuse from "fuse.js";
 import { useProducts } from "../hooks/useProducts";
 import { normalizeText } from "../utils/formatters";
 import ProductCard from "./ProductCard";
+import { CatalogSkeleton } from "./common/StoreSkeleton";
 import { Row, Col } from "react-bootstrap";
 import SearchAutocomplete from "./SearchAutocomplete";
 import type { Product } from "../types";
@@ -473,12 +474,7 @@ const ShopPage: React.FC = () => {
 
           {/* Product Grid/List */}
           {isLoading ? (
-            <div className="shop-loading">
-              <div className="spinner-border text-danger" role="status">
-                <span className="visually-hidden">Cargando...</span>
-              </div>
-              <p className="mt-3 text-muted fw-semibold">Cargando catálogo...</p>
-            </div>
+            <CatalogSkeleton />
           ) : filteredProducts.length === 0 ? (
             <div className="shop-empty text-center py-5 px-3">
               <div className="empty-icon mb-3">

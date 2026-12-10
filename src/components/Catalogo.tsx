@@ -6,6 +6,7 @@ import { formatNumber, normalizeText } from "../utils/formatters";
 import { getProductIdFromSearchParams } from "../utils/deep-link";
 import { getProductCashPricing } from "../utils/promo";
 import ProductCard from "./ProductCard";
+import { CatalogSkeleton } from "./common/StoreSkeleton";
 import type { Product } from "../types";
 import "./catalogo.css";
 
@@ -227,7 +228,7 @@ export default function Catalogo() {
           )}
         </div>
 
-        <div className="catalog-results" aria-busy={isLoading}>
+        <div className="catalog-results">
           <p className="catalog-count" role="status">
             {!isLoading && (!error || products.length > 0) && `${results.length} ${results.length === 1 ? "equipo" : "equipos"}`}
           </p>
@@ -243,7 +244,7 @@ export default function Catalogo() {
               </div>
             )}
             {isLoading ? (
-              <p className="catalog-state" role="status">Cargando catálogo de tecnología…</p>
+              <CatalogSkeleton />
             ) : results.length > 0 ? (
               <ul className="catalog-grid" aria-label="Equipos del catálogo" onClickCapture={rememberDetailOrigin}>
                 {results.map(({ product }) => (

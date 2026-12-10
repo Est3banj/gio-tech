@@ -628,16 +628,6 @@
 }
 
 /* ─── Empty State ─────────────────────────────────────────── */
-.shop-loading {
-  min-height: 300px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 3rem 1.5rem;
-}
-
 .shop-empty {
   min-height: 400px;
   display: flex;
