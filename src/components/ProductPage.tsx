@@ -12,6 +12,7 @@ import { mezclarPorVisita, seleccionarDestacados } from "../utils/featured-produ
 import type { Product } from "../types";
 import ProductCard from "./ProductCard";
 import ProductImage from "./common/ProductImage";
+import { ProductSkeleton } from "./common/StoreSkeleton";
 import { useProductPricing } from "./product-card/useProductPricing";
 import PriceDisplay from "./product-card/PriceDisplay";
 import ProductPurchaseDialog, { type PurchaseEntry } from "./product-card/ProductPurchaseDialog";
@@ -35,7 +36,7 @@ export default function ProductPage({ productId: propProductId }: { productId?: 
         {product ? (
           <ProductDetail key={product.id} product={product} products={products} />
         ) : isLoading ? (
-          <div className="product-state" role="status">Cargando producto…</div>
+          <ProductSkeleton />
         ) : error || products.length === 0 ? (
           <div className="product-state" role="alert">
             <h1>No pudimos cargar el catálogo</h1>
@@ -233,7 +234,7 @@ function ProductGallery({ product, name }: { product: Product; name: string }) {
 
   return (
     <figure className="product-gallery" aria-label="Galería de imágenes">
-      <div className="product-image-frame">
+      <div className="product-image-frame store-skeleton-photo-frame">
         <ProductImage src={currentImage} alt={currentImage ? `${name} - Vista ${images.indexOf(currentImage) + 1}` : `Imagen de ${name} no disponible`} brand={product.marca} category={product.categoria} loading="eager" fetchPriority="high" />
       </div>
       {images.length > 1 && (

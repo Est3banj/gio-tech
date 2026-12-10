@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AdminPanel from './AdminPanel';
-import { ThemeModeProvider } from '../contexts/ThemeModeContext';
 import * as authHook from '../hooks/useAuth';
 import * as productService from '../services/product.service';
 
@@ -66,9 +65,7 @@ vi.mock('../firebase', () => ({
 const renderAdminPanel = () => {
   return render(
     <MemoryRouter>
-      <ThemeModeProvider>
-        <AdminPanel />
-      </ThemeModeProvider>
+      <AdminPanel />
     </MemoryRouter>
   );
 };

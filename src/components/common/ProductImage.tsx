@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useLayoutEffect, useRef, useCallback } from "react";
 import { BrandLogo } from "../BrandLogos";
 import { probeVisuallyBlank, toDisplayUrl } from "./image-blank-detection";
 
@@ -65,7 +65,12 @@ export const getCategoryIcon = (category?: string | null, nameOrAlt?: string | n
   return "bi-phone";
 };
 
-export const ProductImage: React.FC<ProductImageProps> = ({
+export const ProductImage: React.FC<ProductImageProps> = ({ src, ...props }) => {
+  const displaySrc = toDisplayUrl(typeof src === "string" ? src.trim() : "");
+  return <ProductImageContent key={displaySrc} {...props} src={displaySrc} />;
+};
+
+function ProductImageContent({
   src,
   alt,
   brand,
@@ -77,53 +82,49 @@ export const ProductImage: React.FC<ProductImageProps> = ({
   loading = "lazy",
   decoding = "async",
   style,
+  onLoad,
+  onError,
   ...restProps
-}) => {
-  const cleanSrc = typeof src === "string" ? src.trim() : "";
-  // Blobs de GitHub se sirven directo desde raw.githubusercontent (sin la
-  // cadena blob → github.com/raw → raw.githubusercontent). Hosts ajenos
-  // quedan intactos. El probe comparte esta misma normalización.
-  const displaySrc = toDisplayUrl(cleanSrc);
-  const [hasError, setHasError] = useState(!cleanSrc);
+}: Omit<ProductImageProps, "src"> & { src: string }) {
+  const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const mountedRef = useRef(false);
+  const probedRef = useRef(false);
 
-  // Reset error state if src changes
-  useEffect(() => {
-    setHasError(!cleanSrc);
-    setIsLoaded(false);
-  }, [cleanSrc]);
+  const markLoaded = useCallback(() => {
+    setIsLoaded(true);
+    if (probedRef.current) return;
+    probedRef.current = true;
+    void probeVisuallyBlank(src).then((blank) => {
+      if (blank && mountedRef.current) setHasError(true);
+    });
+  }, [src]);
 
-  // Guardas contra resoluciones tardías del probe de "imagen vacía":
-  // solo concluye si el src vigente sigue siendo el evaluado y el
-  // componente sigue montado.
-  const cleanSrcRef = useRef(cleanSrc);
-  cleanSrcRef.current = cleanSrc;
-  const mountedRef = useRef(true);
-  const probedSrcRef = useRef<string | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     mountedRef.current = true;
+    const image = imageRef.current;
+    // Una foto ya disponible en caché puede estar lista al montar la ficha.
+    if (image?.complete && image.naturalWidth > 0) {
+      markLoaded();
+    } else if (image && loading === "eager" && typeof image.decode === "function") {
+      // En fotos prioritarias, la decodificación también puede cerrar la espera.
+      void image.decode().then(() => {
+        if (imageRef.current === image) markLoaded();
+      }, () => {
+        // El evento de error de la imagen decide si corresponde el respaldo.
+      });
+    }
     return () => {
       mountedRef.current = false;
     };
-  }, []);
-
-  const handleLoad = useCallback(() => {
-    setIsLoaded(true);
-    if (!cleanSrc || probedSrcRef.current === cleanSrc) return;
-    probedSrcRef.current = cleanSrc;
-    void probeVisuallyBlank(cleanSrc).then((blank) => {
-      if (blank && mountedRef.current && cleanSrcRef.current === cleanSrc) {
-        setHasError(true);
-      }
-    });
-  }, [cleanSrc]);
+  }, [loading, markLoaded]);
 
   const categoryIcon = getCategoryIcon(category, alt);
   const normalizedBrand = (brand || "").trim();
 
-  // If thumbnail variant (e.g. cart drawer, admin table)
-  if (variant === "thumb") {
-    if (!cleanSrc || hasError) {
+  if (!src || hasError) {
+    if (variant === "thumb") {
       return (
         <div
           className={`product-thumb-fallback ${fallbackClassName}`}
@@ -137,23 +138,6 @@ export const ProductImage: React.FC<ProductImageProps> = ({
       );
     }
 
-    return (
-      <img
-        src={displaySrc}
-        alt={alt}
-        className={`product-thumb-img ${isLoaded ? "product-image-loaded" : "product-image-loading"} ${className}`}
-        loading={loading}
-        decoding={decoding}
-        onLoad={handleLoad}
-        onError={() => setHasError(true)}
-        style={style}
-        {...restProps}
-      />
-    );
-  }
-
-  // Fallback for card / preview
-  if (!cleanSrc || hasError) {
     return (
       <div
         className={`product-image-fallback product-image-fallback-${variant} ${fallbackClassName}`}
@@ -184,19 +168,29 @@ export const ProductImage: React.FC<ProductImageProps> = ({
     );
   }
 
+  const loadClass = isLoaded ? "product-image-loaded" : "product-image-loading";
+  const variantClass = variant === "thumb" ? "product-thumb-img " : "";
+
   return (
     <img
-      src={displaySrc}
+      ref={imageRef}
+      src={src}
       alt={alt}
-      className={`${className} ${isLoaded ? "product-image-loaded" : "product-image-loading"}`}
+      className={`${variantClass}${loadClass} ${className}`}
       loading={loading}
       decoding={decoding}
-      onLoad={handleLoad}
-      onError={() => setHasError(true)}
+      onLoad={(event) => {
+        markLoaded();
+        onLoad?.(event);
+      }}
+      onError={(event) => {
+        setHasError(true);
+        onError?.(event);
+      }}
       style={style}
       {...restProps}
     />
   );
-};
+}
 
 export default ProductImage;

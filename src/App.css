@@ -251,7 +251,6 @@ button:focus-visible,
 .product-cta-btn:focus-visible,
 .btn-card-action-pro:focus-visible,
 .segmented-btn:focus-visible,
-.theme-toggle-btn:focus-visible,
 .mobile-menu-toggle:focus-visible {
   outline: 2px solid var(--gio-red) !important;
   outline-offset: 2px !important;
@@ -533,10 +532,6 @@ a:focus-visible,
   min-width: 0;
 }
 
-.header-brand a {
-  min-width: 0;
-}
-
 .gio-logo {
   height: 44px;
   max-width: 100%;
@@ -547,16 +542,6 @@ a:focus-visible,
 
 .gio-header.scrolled .gio-logo {
   height: 38px;
-}
-
-.header-title {
-  display: block;
-  overflow: hidden;
-  color: var(--text-primary);
-  font-size: 1.25rem;
-  letter-spacing: -0.02em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ─── Navigation Links (Desktop) ────────────────────────── */
@@ -630,36 +615,12 @@ a:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 
-.theme-toggle-btn {
-  background: var(--bg-hover);
-  border: 1px solid var(--border-color);
-  color: var(--text-nav);
-  width: 38px;
-  height: 38px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all var(--trans-base);
-  font-size: 0.95rem;
-}
-
-@media (hover: hover) {
-  .theme-toggle-btn:hover {
-    background: var(--gio-red-soft);
-    color: var(--gio-red);
-    border-color: var(--gio-red);
-    transform: scale(1.05);
-  }
-}
-
 .mobile-menu-toggle {
   background: var(--bg-card);
   border: 1px solid var(--border-input);
   color: var(--text-nav);
-  width: 44px;
-  height: 44px;
+  width: var(--store-mobile-control-size);
+  height: var(--store-mobile-control-size);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -675,16 +636,35 @@ a:focus-visible,
   background-color: var(--bg-active);
 }
 
-.header-cart-button:focus-visible,
-.header-mobile-menu .btn-close:focus-visible {
+.header-cart-button:focus-visible {
   outline: 2px solid var(--text-link);
   outline-offset: 2px;
 }
 
 /* ─── Menú móvil ─── */
-.header-mobile-menu {
-  max-width: min(100% - 2rem, 343px);
-  margin: calc(1rem + env(safe-area-inset-top, 0px)) auto calc(1rem + env(safe-area-inset-bottom, 0px));
+.gio-header,
+.header-mobile-menu-overlay {
+  --store-mobile-control-size: 44px;
+  --store-mobile-trust-height: 32px;
+  --store-mobile-compact-padding: 2px;
+  --store-mobile-inline-end: max(1rem, env(safe-area-inset-right, 0px));
+}
+
+.header-mobile-menu-overlay {
+  --store-mobile-control-top: calc(env(safe-area-inset-top, 0px) + var(--store-mobile-trust-height) + var(--store-mobile-compact-padding));
+  --store-mobile-header-bottom: calc(var(--store-mobile-control-top) + var(--store-mobile-control-size) + var(--store-mobile-compact-padding) + 1px);
+  --store-mobile-panel-top: calc(var(--store-mobile-header-bottom) + var(--space-2));
+  /* El encabezado queda visible; el fondo solo cubre el área de contenido. */
+  background: linear-gradient(transparent var(--store-mobile-header-bottom), rgb(17 24 39 / 26%) var(--store-mobile-header-bottom));
+}
+
+.header-mobile-menu-backdrop.show {
+  opacity: 0;
+}
+
+.header-mobile-menu-overlay .header-mobile-menu {
+  max-width: none;
+  margin: var(--store-mobile-panel-top) max(.75rem, env(safe-area-inset-right, 0px)) max(.75rem, env(safe-area-inset-bottom, 0px)) max(.75rem, env(safe-area-inset-left, 0px));
 }
 
 .header-mobile-menu .modal-content {
@@ -692,53 +672,43 @@ a:focus-visible,
   border-radius: var(--radius-card);
   background: var(--bg-card);
   color: var(--text-primary);
+  box-shadow: var(--shadow-md);
 }
 
-.header-mobile-menu .modal-header {
-  margin-inline: var(--space-4);
-  padding: var(--space-2) 0;
-  border-color: var(--border-color);
-}
-
-.header-mobile-menu .modal-title {
-  font-size: 1.4375rem;
-  font-weight: 700;
-}
-
-.header-mobile-menu .btn-close {
-  box-sizing: border-box;
-  width: 44px;
-  height: 44px;
-  margin: 0 0 0 auto;
-  padding: 0;
-  touch-action: manipulation;
-}
-
-.dark-mode .header-mobile-menu .btn-close {
-  filter: invert(1);
+.mobile-menu-close {
+  /* El cierre ocupa el lugar del disparador y sigue dentro del diálogo. */
+  position: fixed;
+  inset-block-start: var(--store-mobile-control-top);
+  inset-inline-end: var(--store-mobile-inline-end);
+  color: var(--text-primary);
 }
 
 .header-mobile-menu .modal-body {
-  padding: 0 var(--space-4) var(--space-6);
+  padding: var(--space-2);
+}
+
+.header-mobile-menu nav {
+  max-height: calc(100dvh - var(--store-mobile-panel-top) - env(safe-area-inset-bottom, 0px) - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .mobile-nav-list {
+  display: grid;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.mobile-nav-list li + li {
-  border-top: 1px solid var(--border-color);
 }
 
 .mobile-nav-link {
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 59px;
-  padding: var(--space-2) 0;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-primary);
   font-size: .9375rem;
@@ -747,8 +717,8 @@ a:focus-visible,
   touch-action: manipulation;
 }
 
-.mobile-nav-link .header-cart-count {
-  margin-inline-start: auto;
+.mobile-nav-link:active {
+  background: var(--bg-hover);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -764,19 +734,28 @@ a:focus-visible,
 
 .mobile-nav-link[aria-current="page"] {
   color: var(--text-link);
+  background: var(--gio-red-soft);
+  font-weight: 700;
 }
 
 /* ─── Mobile Responsive Header Adjustments ──────────────── */
 @media (max-width: 991px) {
+  .gio-header-main,
+  .gio-header.scrolled .gio-header-main {
+    padding-inline: max(1rem, env(safe-area-inset-left, 0px)) var(--store-mobile-inline-end);
+  }
   .gio-header-main {
-    padding: 0.375rem 1rem;
+    padding-block: .375rem;
   }
   .gio-header.scrolled .gio-header-main {
-    padding: 0.125rem 1rem;
+    padding-block: var(--store-mobile-compact-padding);
+  }
+  .gio-header.mobile-menu-open .gio-header-main {
+    transition: none;
   }
   .gio-top-trust-bar {
-    height: 32px;
-    min-height: 32px;
+    height: var(--store-mobile-trust-height);
+    min-height: var(--store-mobile-trust-height);
     font-size: 0.72rem;
   }
   .gio-logo {
@@ -786,8 +765,31 @@ a:focus-visible,
     height: 34px;
   }
 
-  .header-title {
-    font-size: 1.0625rem;
+  .header-actions .header-cart-button {
+    position: relative;
+    justify-content: center;
+    width: var(--store-mobile-control-size);
+    height: var(--store-mobile-control-size);
+    padding: 0;
+    font-size: 1.25rem;
+  }
+
+  .header-cart-text,
+  .header-cart-count-empty {
+    display: none;
+  }
+
+  .header-cart-count:not(.header-cart-count-empty) {
+    position: absolute;
+    inset-block-start: -.25rem;
+    inset-inline-end: -.25rem;
+    min-width: 1.25rem;
+    min-height: 1.25rem;
+    border: 2px solid var(--bg-card);
+    background: var(--color-brand-primary);
+    color: #fff;
+    font-size: .6875rem;
+    line-height: 1;
   }
 }
 
@@ -814,33 +816,51 @@ a:focus-visible,
   transition: all var(--trans-base) !important;
 }
 
-/* ─── Footer (Diseño Minimalista Estilo Apple / Stripe) ── */
+/* ─── Pie de tienda: paleta oscura fija ── */
 .gio-footer {
+  --bg-card: #151515;
+  --bg-hover: #222222;
+  --border-color: #3B3B3B;
+  --text-primary: #FFFFFF;
+  --text-secondary: #E5E5E5;
+  --text-muted: #BDBDBD;
+  --footer-accent: #FF91A3;
+  --footer-green: #65DF97;
+  --text-link: var(--footer-accent);
+
   background-color: var(--bg-card);
   color: var(--text-secondary);
   padding: 3rem 0 calc(1.5rem + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--border-color);
+  border-top: 3px solid var(--gio-red);
   font-size: 0.85rem;
-  transition: background-color var(--trans-base), border-color var(--trans-base);
 }
 
-.dark-mode .gio-footer {
-  background-color: #0b1120;
-  border-top-color: rgba(255, 255, 255, 0.08);
+.gio-footer :is(a, button):focus-visible {
+  outline-color: var(--footer-accent);
+}
+
+.gio-footer .footer-location-pin {
+  color: var(--footer-accent);
+}
+
+.footer-green-icon {
+  color: var(--footer-green);
 }
 
 /* Marca */
 .footer-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  text-decoration: none;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--text-primary);
 }
 
 .footer-brand-logo {
   height: 36px;
   width: auto;
-  max-width: 120px;
+  max-width: min(100%, 11rem);
   object-fit: contain;
   transition: opacity var(--trans-base);
 }
@@ -849,13 +869,6 @@ a:focus-visible,
   .footer-brand:hover .footer-brand-logo {
     opacity: 0.85;
   }
-}
-
-.footer-brand-title {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
 }
 
 .footer-tagline {
@@ -884,12 +897,6 @@ a:focus-visible,
   transition: color var(--trans-base), background-color var(--trans-base), border-color var(--trans-base), transform var(--trans-base);
 }
 
-.dark-mode .footer-social-badge {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.08);
-  color: var(--text-muted);
-}
-
 @media (hover: hover) {
   .footer-social-badge:hover {
     transform: translateY(-2px);
@@ -914,6 +921,7 @@ a:focus-visible,
   .footer-social-badge.social-whatsapp:hover {
     background: #25d366;
     border-color: #25d366;
+    color: var(--bg-card);
   }
 }
 
@@ -966,7 +974,7 @@ a:focus-visible,
 
 @media (hover: hover) {
   .footer-nav-link:hover {
-    color: var(--gio-red);
+    color: var(--footer-accent);
     transform: translateX(2px);
   }
 
@@ -994,6 +1002,8 @@ a:focus-visible,
 }
 
 .footer-address-link {
+  display: inline-flex;
+  align-items: baseline;
   color: var(--text-secondary);
   text-decoration: none;
   line-height: 1.45;
@@ -1002,7 +1012,7 @@ a:focus-visible,
 
 @media (hover: hover) {
   .footer-address-link:hover {
-    color: var(--gio-red);
+    color: var(--footer-accent);
   }
 }
 
@@ -1020,12 +1030,12 @@ a:focus-visible,
 
 @media (hover: hover) {
   .footer-phone-link:hover {
-    color: var(--gio-red);
+    color: var(--footer-accent);
   }
 }
 
 .footer-whatsapp-text-link {
-  color: #25d366;
+  color: var(--footer-green);
   text-decoration: none;
   font-weight: 600;
   transition: opacity var(--trans-base);
@@ -1034,133 +1044,13 @@ a:focus-visible,
 @media (hover: hover) {
   .footer-whatsapp-text-link:hover {
     opacity: 0.85;
-    color: #25d366;
-  }
-}
-
-/* Ribbon de Financiación y Métodos de Pago */
-.footer-finance-ribbon {
-  background: var(--bg-hover);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 0.65rem 1rem;
-}
-
-.dark-mode .footer-finance-ribbon {
-  background: rgba(255, 255, 255, 0.02);
-  border-color: rgba(255, 255, 255, 0.06);
-}
-
-.footer-ribbon-content {
-  width: 100%;
-}
-
-.footer-ribbon-group {
-  row-gap: 0.4rem;
-}
-
-.footer-ribbon-title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.footer-partner-logos {
-  display: inline-flex;
-  align-items: center;
-}
-
-.finance-logo-card {
-  background: #ffffff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 6px;
-  padding: 2px 7px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-  transition: transform var(--trans-base), box-shadow var(--trans-base), border-color var(--trans-base);
-}
-
-.dark-mode .finance-logo-card {
-  background: #ffffff;
-  border-color: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-}
-
-@media (hover: hover) {
-  .finance-logo-card:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
-  }
-
-  .dark-mode .finance-logo-card:hover {
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
-  }
-}
-
-.finance-logo-img {
-  height: 15px;
-  max-height: 16px;
-  width: auto;
-  max-width: 52px;
-  object-fit: contain;
-  display: block;
-  image-rendering: -webkit-optimize-contrast;
-}
-
-.footer-payment-chips {
-  display: inline-flex;
-  align-items: center;
-}
-
-.payment-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  height: 24px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  padding: 0 0.55rem;
-  border-radius: 9999px;
-  font-size: 0.725rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  line-height: 1;
-  transition: border-color var(--trans-base), color var(--trans-base), transform var(--trans-base);
-  white-space: nowrap;
-}
-
-.payment-chip i {
-  font-size: 0.75rem;
-  line-height: 1;
-}
-
-.dark-mode .payment-chip {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
-}
-
-@media (hover: hover) {
-  .payment-chip:hover {
-    border-color: var(--gio-red);
-    color: var(--text-primary);
-    transform: translateY(-1px);
+    color: var(--footer-green);
   }
 }
 
 /* Sub-footer / Copyright & Derechos Reservados */
 .footer-bottom {
   border-top-color: var(--border-color) !important;
-}
-
-.dark-mode .footer-bottom {
-  border-top-color: rgba(255, 255, 255, 0.06) !important;
 }
 
 .footer-copy-text {
@@ -1173,6 +1063,13 @@ a:focus-visible,
 .footer-copy-text strong {
   color: var(--text-primary);
   font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+  .gio-footer {
+    /* Deja el aviso legal por encima del acceso flotante a WhatsApp. */
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
 }
 
 
@@ -3621,28 +3518,6 @@ textarea.st-input {
 .admin-ext-icon {
   font-size: 0.72rem;
   opacity: 0.7;
-}
-
-.admin-topbar-icon-btn {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  border-radius: 8px;
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: all var(--trans-base);
-}
-
-@media (hover: hover) {
-  .admin-topbar-icon-btn:hover {
-    background: var(--gio-red-soft);
-    color: var(--gio-red);
-    border-color: var(--gio-red);
-  }
 }
 
 /* Topbar User Profile Zone & Logout */

@@ -8,6 +8,7 @@ import SnowfallEffect from "./components/SnowfallEffect";
 import WhatsappFloatingButton from "./components/WhatsappFloatingButton";
 import ProtectedRoute from "./components/ProtectedRoute";
 import CookieConsentBanner from "./components/CookieConsentBanner";
+import { StorePageSkeleton } from "./components/common/StoreSkeleton";
 
 import { AuthProvider } from "./contexts/AuthContext";
 import { CartProvider } from "./contexts/CartContext";
@@ -42,11 +43,7 @@ const RootRoute = () => {
   }
 
   return (
-    <Suspense fallback={
-      <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '300px' }}>
-        <p className="lead mb-0">Cargando…</p>
-      </div>
-    }>
+    <Suspense fallback={<StorePageSkeleton layout="home" label="Cargando Inicio…" />}>
       <LandingPage />
     </Suspense>
   );
@@ -149,22 +146,14 @@ function AppContent() {
           <Route path="/" element={<RootRoute />} />
           <Route path="/catalogo" element={<Catalogo />} />
           <Route path="/tienda" element={
-            <Suspense fallback={
-              <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '300px' }}>
-                <p className="lead mb-0">Cargando tienda…</p>
-              </div>
-            }>
+            <Suspense fallback={<StorePageSkeleton layout="catalog" />}>
               <ShopPage />
             </Suspense>
           } />
           <Route
             path="/producto/:productId"
             element={
-              <Suspense fallback={
-                <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '300px' }}>
-                  <p className="lead mb-0">Cargando producto…</p>
-                </div>
-              }>
+              <Suspense fallback={<StorePageSkeleton layout="product" />}>
                 <ProductPage />
               </Suspense>
             }
@@ -172,11 +161,7 @@ function AppContent() {
           <Route
             path="/servicio-tecnico"
             element={
-              <Suspense fallback={
-                <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '300px' }}>
-                  <p className="lead mb-0">Cargando…</p>
-                </div>
-              }>
+              <Suspense fallback={<StorePageSkeleton label="Cargando servicio técnico…" />}>
                 <ServicioTecnicoPage />
               </Suspense>
             }
@@ -184,11 +169,7 @@ function AppContent() {
           <Route
             path="/terminos"
             element={
-              <Suspense fallback={
-                <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '300px' }}>
-                  <p className="lead mb-0">Cargando…</p>
-                </div>
-              }>
+              <Suspense fallback={<StorePageSkeleton label="Cargando términos y garantías…" />}>
                 <TerminosPage />
               </Suspense>
             }
@@ -196,11 +177,7 @@ function AppContent() {
           <Route
             path="/cookies"
             element={
-              <Suspense fallback={
-                <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '300px' }}>
-                  <p className="lead mb-0">Cargando…</p>
-                </div>
-              }>
+              <Suspense fallback={<StorePageSkeleton label="Cargando política de cookies…" />}>
                 <CookiesPage />
               </Suspense>
             }

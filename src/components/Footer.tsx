@@ -2,6 +2,7 @@
 import React, { useContext } from 'react';
 import { Container, Row, Col } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import storeLogo from '../assets/store-logo.webp';
 import { useConfig } from '../hooks/useConfig';
 import { toDisplayUrl } from './common/image-blank-detection';
 import { WhatsappNumberContext, DEFAULT_WHATSAPP_NUMBER } from '../contexts/whatsapp-number-context';
@@ -24,7 +25,7 @@ const Footer: React.FC = () => {
   const tiktokUrl = config?.redesSociales?.tiktok;
   const { label: businessAddress, mapsUrl } = resolveStoreLocation(config);
   const businessName = config?.nombre || 'GIO TECH';
-  const logoUrl = config?.logo || '/logo.png';
+  const logoUrl = config?.logo?.trim() || storeLogo;
   const currentYear = new Date().getFullYear();
 
   return (
@@ -36,14 +37,13 @@ const Footer: React.FC = () => {
         <Row className="gy-4 gx-lg-5 mb-4">
           {/* Columna 1: Marca */}
           <Col xs={12} md={4} className="footer-col footer-col-brand">
-            <Link to="/" className="footer-brand mb-2 d-inline-flex align-items-center gap-2 text-decoration-none">
+            <Link to="/" className="footer-brand mb-3">
               <img
                 src={toDisplayUrl(logoUrl)}
                 alt={businessName}
                 className="footer-brand-logo"
                 loading="lazy"
               />
-              <span className="footer-brand-title">{businessName}</span>
             </Link>
             <p className="footer-tagline mb-3">
               Tecnología, smartphones y servicio técnico especializado en Putumayo.
@@ -155,7 +155,7 @@ const Footer: React.FC = () => {
             <h3 className="footer-col-heading">Sede Puerto Asís</h3>
             <div className="footer-location-info">
               <div className="footer-location-row mb-2">
-                <i className="bi bi-geo-alt me-2 text-danger flex-shrink-0 mt-1" aria-hidden="true"></i>
+                <i className="bi bi-geo-alt me-2 footer-location-pin flex-shrink-0 mt-1" aria-hidden="true"></i>
                 <a
                   href={mapsUrl}
                   target="_blank"
@@ -181,7 +181,7 @@ const Footer: React.FC = () => {
               )}
               {whatsappNumber && (
                 <div className="footer-location-row">
-                  <i className="bi bi-whatsapp me-2 text-success flex-shrink-0 mt-1" aria-hidden="true"></i>
+                  <i className="bi bi-whatsapp me-2 footer-green-icon flex-shrink-0 mt-1" aria-hidden="true"></i>
                   <a
                     href={`https://wa.me/${whatsappNumber}`}
                     target="_blank"
@@ -195,49 +195,6 @@ const Footer: React.FC = () => {
             </div>
           </Col>
         </Row>
-
-        {/* Ribbon de Pagos & Financieras */}
-        <div className="footer-finance-ribbon py-2 px-3 px-md-4 mb-4">
-          <div className="footer-ribbon-content d-flex flex-column flex-md-row align-items-center justify-content-between gap-3">
-            {/* Grupo 1: Financiación */}
-            <div className="footer-ribbon-group d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2">
-              <span className="footer-ribbon-title">Financiación:</span>
-              <div className="footer-partner-logos d-flex flex-wrap align-items-center justify-content-center gap-2">
-                <div className="finance-logo-card" title="Sistecrédito">
-                  <img src="/logoscredito/sistecredito.webp" alt="Sistecrédito" className="finance-logo-img" loading="lazy" />
-                </div>
-                <div className="finance-logo-card" title="Esmiopción">
-                  <img src="/logoscredito/esmiopcion.webp" alt="Esmiopción" className="finance-logo-img" loading="lazy" />
-                </div>
-                <div className="finance-logo-card" title="PayJoy">
-                  <img src="/logoscredito/pajoy.webp" alt="PayJoy" className="finance-logo-img" loading="lazy" />
-                </div>
-                <div className="finance-logo-card" title="Krediya">
-                  <img src="/logoscredito/krediya.webp" alt="Krediya" className="finance-logo-img" loading="lazy" />
-                </div>
-                <div className="finance-logo-card" title="Celya">
-                  <img src="/logoscredito/celya.webp" alt="Celya" className="finance-logo-img" loading="lazy" />
-                </div>
-              </div>
-            </div>
-
-            {/* Grupo 2: Medios de Pago */}
-            <div className="footer-ribbon-group d-flex flex-wrap align-items-center justify-content-center justify-content-md-end gap-2">
-              <span className="footer-ribbon-title">Medios de Pago:</span>
-              <div className="footer-payment-chips d-flex flex-wrap align-items-center justify-content-center gap-2">
-                <span className="payment-chip">
-                  <i className="bi bi-phone text-primary me-1" aria-hidden="true"></i>Nequi
-                </span>
-                <span className="payment-chip">
-                  <i className="bi bi-bank text-warning me-1" aria-hidden="true"></i>Bancolombia
-                </span>
-                <span className="payment-chip">
-                  <i className="bi bi-cash-stack text-success me-1" aria-hidden="true"></i>Efectivo en Tienda
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
 
         {/* Sub-footer Minimalista */}
         <div className="footer-bottom pt-3 border-top">

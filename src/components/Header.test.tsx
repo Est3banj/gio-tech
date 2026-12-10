@@ -4,8 +4,6 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import Header from './Header';
 import { DEFAULT_STORE_ADDRESS } from '../data/store-location';
-import { ThemeModeProvider } from '../contexts/ThemeModeContext';
-import { THEME_PREFERENCE_KEY } from '../contexts/theme-mode-context';
 import { CartProvider } from '../contexts/CartContext';
 import { WhatsappNumberContext } from '../contexts/whatsapp-number-context';
 import type { UseConfigReturn } from '../hooks/useConfig';
@@ -32,14 +30,12 @@ function HistoryControls() {
 const renderHeader = (initialEntries = ['/'], cartEnabled = false) => {
   return render(
     <MemoryRouter initialEntries={initialEntries}>
-      <ThemeModeProvider>
-        <WhatsappNumberContext.Provider value="573247349128">
-          <CartProvider>
-            <Header cartEnabled={cartEnabled} />
-            <HistoryControls />
-          </CartProvider>
-        </WhatsappNumberContext.Provider>
-      </ThemeModeProvider>
+      <WhatsappNumberContext.Provider value="573247349128">
+        <CartProvider>
+          <Header cartEnabled={cartEnabled} />
+          <HistoryControls />
+        </CartProvider>
+      </WhatsappNumberContext.Provider>
     </MemoryRouter>
   );
 };
@@ -72,7 +68,7 @@ describe('Header Component & Top Trust Bar', () => {
     expect(screen.getAllByText(/Garantía Directa/i).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('renders dynamic address and store name from useConfig when available', () => {
+  it('renders the configured address and logo without repeating the store name as text', () => {
     const customConfig: StoreConfig = {
       nombre: 'Gio Tech Premium Store',
       logo: 'https://example.com/logo.png',
@@ -89,9 +85,10 @@ describe('Header Component & Top Trust Bar', () => {
 
     const addressElements = screen.getAllByText('Carrera 10 # 15-20, Puerto Asís');
     expect(addressElements.length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Gio Tech Premium Store')).toBeInTheDocument();
+    expect(screen.queryByText('Gio Tech Premium Store')).not.toBeInTheDocument();
     const logoImg = screen.getByAltText('Gio Tech Premium Store');
     expect(logoImg).toHaveAttribute('src', 'https://example.com/logo.png');
+    expect(screen.getByRole('link', { name: 'Gio Tech Premium Store' })).toHaveAttribute('href', '/');
   });
 
   it('contains proper accessibility attributes and trust bar structure', () => {
@@ -106,6 +103,7 @@ describe('Header Component & Top Trust Bar', () => {
     const trustBar = screen.getByRole('region', { name: /Información de confianza/i });
     expect(trustBar).toBeInTheDocument();
     expect(trustBar).toHaveClass('gio-top-trust-bar');
+    expect(screen.getByAltText('GIO TECH')).toHaveAttribute('src', expect.stringContaining('store-logo.webp'));
   });
 
   it('renders the continuous marquee track with trust pillars and separators', () => {
@@ -134,7 +132,7 @@ describe('Header Component & Top Trust Bar', () => {
     expect(container.querySelector('.bi-shield-check.text-success')).toBeInTheDocument();
   });
 
-  it('toggles dark mode when theme button is clicked', () => {
+  it('does not offer a dark mode toggle', () => {
     mockUseConfig.mockReturnValue({
       config: {},
       isLoading: false,
@@ -143,16 +141,7 @@ describe('Header Component & Top Trust Bar', () => {
 
     renderHeader();
 
-    const toggleBtn = screen.getByRole('button', { name: 'Cambiar a modo oscuro' });
-    expect(toggleBtn).toBeInTheDocument();
-
-    fireEvent.click(toggleBtn);
-    expect(document.body.classList.contains('dark-mode')).toBe(true);
-    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('dark');
-
-    fireEvent.click(toggleBtn);
-    expect(document.body.classList.contains('dark-mode')).toBe(false);
-    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('light');
+    expect(screen.queryByRole('button', { name: /modo (claro|oscuro)/i })).not.toBeInTheDocument();
   });
 
   it('abre el menú móvil y cierra con Escape devolviendo el foco', async () => {
@@ -179,7 +168,22 @@ describe('Header Component & Top Trust Bar', () => {
     expect(menuToggle).toHaveFocus();
   });
 
-  it('abre el único carrito desde el menú con el conteo persistido y Atrás cierra el panel', async () => {
+  it('cierra desde la X del panel y conserva la sección activa', () => {
+    mockUseConfig.mockReturnValue({ config: {}, isLoading: false, error: null });
+    renderHeader(['/catalogo']);
+
+    const toggle = screen.getByRole('button', { name: 'Abrir menú' });
+    fireEvent.click(toggle);
+    const menu = screen.getByRole('dialog', { name: 'Menú' });
+    expect(within(menu).getByRole('link', { name: 'Catálogo' })).toHaveAttribute('aria-current', 'page');
+
+    fireEvent.click(within(menu).getByRole('button', { name: 'Cerrar menú' }));
+    expect(screen.queryByRole('dialog', { name: 'Menú' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/catalogo');
+    expect(toggle).toHaveFocus();
+  });
+
+  it('abre el carrito desde el encabezado con el conteo persistido y Atrás cierra el panel', async () => {
     mockUseConfig.mockReturnValue({ config: {}, isLoading: false, error: null });
     localStorage.setItem('gio-tech-cart', JSON.stringify([{
       itemId: 'p1-contado', productId: 'p1', nombre: 'Teléfono', imagen: '',
@@ -188,25 +192,26 @@ describe('Header Component & Top Trust Bar', () => {
     renderHeader(['/catalogo?marca=Apple'], true);
 
     const menuToggle = screen.getByRole('button', { name: 'Abrir menú' });
-    const desktopCart = screen.getByRole('button', { name: 'Carrito (2 productos)' });
-    expect(desktopCart).toHaveClass('d-none', 'd-lg-inline-flex');
+    const cartToggle = screen.getByRole('button', { name: 'Carrito (2 productos)' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     fireEvent.click(menuToggle);
     const menu = screen.getByRole('dialog', { name: 'Menú' });
-    fireEvent.click(within(menu).getByRole('button', { name: 'Carrito (2 productos)' }));
+    expect(within(menu).queryByRole('button', { name: /Carrito/ })).not.toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole('button', { name: 'Cerrar menú' }));
+    fireEvent.click(cartToggle);
 
     expect(screen.queryByRole('dialog', { name: 'Menú' })).not.toBeInTheDocument();
     const cart = screen.getByRole('dialog', { name: 'Tu carrito (2)' });
     expect(within(cart).getByText('Teléfono')).toBeInTheDocument();
     fireEvent.click(within(cart).getByRole('button', { name: 'Aumentar cantidad' }));
     expect(screen.getByRole('dialog', { name: 'Tu carrito (3)' })).toBeInTheDocument();
-    expect(desktopCart).toHaveAccessibleName('Carrito (3 productos)');
+    expect(cartToggle).toHaveAccessibleName('Carrito (3 productos)');
 
     fireEvent.click(screen.getByText('Atrás', { selector: 'button' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByTestId('location')).toHaveTextContent('/catalogo?marca=Apple');
-    expect(menuToggle).toHaveFocus();
+    expect(cartToggle).toHaveFocus();
 
     fireEvent.click(screen.getByRole('button', { name: 'Adelante' }));
     expect(screen.getByRole('dialog', { name: 'Tu carrito (3)' })).toBeInTheDocument();

@@ -83,6 +83,9 @@ describe('Footer Component', () => {
     // Custom logo and address
     const logoImg = screen.getByAltText('Gio Tech Premium');
     expect(logoImg).toHaveAttribute('src', 'https://example.com/custom-logo.png');
+    const logoLink = screen.getByRole('link', { name: 'Gio Tech Premium' });
+    expect(logoLink).toHaveAttribute('href', '/');
+    expect(logoLink).toHaveTextContent(/^$/);
     expect(screen.getByText('Av. Siempre Viva 742, Bogotá')).toBeInTheDocument();
 
     // Custom phone and whatsapp
@@ -167,7 +170,7 @@ describe('Footer Component', () => {
     expect(mapsLink).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
-  it('renders financing partner logos and payment method chips in compact ribbon', () => {
+  it('does not repeat the financing partners or payment methods shown on the home page', () => {
     mockUseConfig.mockReturnValue({
       config: {},
       isLoading: false,
@@ -176,26 +179,8 @@ describe('Footer Component', () => {
 
     renderFooter();
 
-    // Financing partner logos
-    const sistecreditoLogo = screen.getByAltText('Sistecrédito');
-    expect(sistecreditoLogo).toHaveAttribute('src', '/logoscredito/sistecredito.webp');
-
-    const esmiopcionLogo = screen.getByAltText('Esmiopción');
-    expect(esmiopcionLogo).toHaveAttribute('src', '/logoscredito/esmiopcion.webp');
-
-    const payjoyLogo = screen.getByAltText('PayJoy');
-    expect(payjoyLogo).toHaveAttribute('src', '/logoscredito/pajoy.webp');
-
-    const krediyaLogo = screen.getByAltText('Krediya');
-    expect(krediyaLogo).toHaveAttribute('src', '/logoscredito/krediya.webp');
-
-    const celyaLogo = screen.getByAltText('Celya');
-    expect(celyaLogo).toHaveAttribute('src', '/logoscredito/celya.webp');
-
-    // Payment chips
-    expect(screen.getByText(/Nequi/i)).toBeInTheDocument();
-    expect(screen.getByText(/Bancolombia/i)).toBeInTheDocument();
-    expect(screen.getByText(/Efectivo en Tienda/i)).toBeInTheDocument();
+    expect(screen.queryByAltText(/Sistecrédito|Esmiopción|PayJoy|Krediya|Celya/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nequi|Bancolombia|Efectivo en tienda/i)).not.toBeInTheDocument();
   });
 
   it('renders minimalist copyright and rights reserved note', () => {

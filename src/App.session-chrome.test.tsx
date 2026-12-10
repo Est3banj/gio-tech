@@ -3,7 +3,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 import ThemeProvider from './components/ThemeProvider';
-import { ThemeModeProvider } from './contexts/ThemeModeContext';
 import { onAuthStateChanged } from 'firebase/auth';
 import { onSnapshot } from 'firebase/firestore';
 import { subscribeToConfig } from './services/config.service';
@@ -125,9 +124,7 @@ const renderApp = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <ThemeProvider>
-        <ThemeModeProvider>
-          <App />
-        </ThemeModeProvider>
+        <App />
       </ThemeProvider>
     </MemoryRouter>
   );

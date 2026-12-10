@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AdminLayout, { type AdminLayoutStats } from './AdminLayout';
-import { ThemeModeProvider } from '../contexts/ThemeModeContext';
 import * as authHook from '../hooks/useAuth';
 
 const mockNavigate = vi.fn();
@@ -22,15 +21,13 @@ const renderAdminLayout = (
 ) => {
   return render(
     <MemoryRouter>
-      <ThemeModeProvider>
-        <AdminLayout
-          currentSection={currentSection}
-          onSectionChange={onSectionChange}
-          stats={stats}
-        >
-          {children}
-        </AdminLayout>
-      </ThemeModeProvider>
+      <AdminLayout
+        currentSection={currentSection}
+        onSectionChange={onSectionChange}
+        stats={stats}
+      >
+        {children}
+      </AdminLayout>
     </MemoryRouter>
   );
 };
@@ -88,14 +85,10 @@ describe('AdminLayout Component', () => {
     expect(mockOnSectionChange).toHaveBeenCalledWith('carrusel');
   });
 
-  it('toggles dark mode when clicking the single unified theme button', () => {
+  it('does not offer a dark mode toggle', () => {
     renderAdminLayout('productos', mockOnSectionChange);
 
-    const themeBtns = screen.getAllByRole('button', { name: /Modo Oscuro|Modo Claro|Alternar tema de color|Activar Modo/i });
-    expect(themeBtns.length).toBe(1); // Verifies no duplicated buttons in layout!
-
-    fireEvent.click(themeBtns[0]);
-    expect(document.body.classList.contains('dark-mode') || !document.body.classList.contains('dark-mode')).toBe(true);
+    expect(screen.queryByRole('button', { name: /modo (claro|oscuro)/i })).not.toBeInTheDocument();
   });
 
   it('opens confirmation modal when clicking logout and executes logout', async () => {

@@ -3,7 +3,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import App from './App';
 import ThemeProvider from './components/ThemeProvider';
-import { ThemeModeProvider } from './contexts/ThemeModeContext';
 import type { StoreConfig, Product } from './types';
 import { onAuthStateChanged } from 'firebase/auth';
 import { onSnapshot } from 'firebase/firestore';
@@ -103,9 +102,7 @@ const renderAppWithProviders = (initialEntries = ['/']) => {
     <MemoryRouter initialEntries={initialEntries}>
       <LocationProbe />
       <ThemeProvider>
-        <ThemeModeProvider>
-          <App />
-        </ThemeModeProvider>
+        <App />
       </ThemeProvider>
     </MemoryRouter>
   );

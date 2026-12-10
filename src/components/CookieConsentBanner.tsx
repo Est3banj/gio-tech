@@ -347,7 +347,7 @@ const CookieConsentBanner = () => {
               Cookies y tecnologías similares
             </p>
             <p className="gio-cookie-banner__text">
-              Usamos cookies necesarias (carrito, tema y búsquedas) y, con tu autorización, de
+              Usamos cookies necesarias (carrito y búsquedas) y, con tu autorización, de
               analítica y publicidad (Google Analytics y Meta Pixel). Nunca vendemos tus datos.{' '}
               <Link to="/cookies" className="gio-cookie-banner__link" onClick={handleDetailsClick}>
                 Ver detalles

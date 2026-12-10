@@ -161,16 +161,6 @@
 }
 
 /* ─── Product Image Fallback Resiliente ─────────────────── */
-.product-image-loading {
-  opacity: 0;
-  transition: opacity 0.35s ease;
-}
-
-.product-image-loaded {
-  opacity: 1;
-  transition: opacity 0.35s ease;
-}
-
 .product-image-fallback {
   width: 100%;
   height: 100%;
