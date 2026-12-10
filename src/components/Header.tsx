@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Modal from "react-bootstrap/Modal";
+import storeLogo from "../assets/store-logo.webp";
 import { useConfig } from "../hooks";
 import { useCart } from "../contexts/cart-context";
 import { toDisplayUrl } from "./common/image-blank-detection";
@@ -196,7 +197,7 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
         <div className="section-inner d-flex justify-content-between align-items-center">
           <Link to="/" className="header-brand">
             <img
-              src={toDisplayUrl(config?.logo?.trim() || "/giotech-favicon.png")}
+              src={toDisplayUrl(config?.logo?.trim() || storeLogo)}
               alt={config?.nombre || "GIO TECH"}
               className="gio-logo"
             />

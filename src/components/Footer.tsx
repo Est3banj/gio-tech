@@ -2,6 +2,7 @@
 import React, { useContext } from 'react';
 import { Container, Row, Col } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import storeLogo from '../assets/store-logo.webp';
 import { useConfig } from '../hooks/useConfig';
 import { toDisplayUrl } from './common/image-blank-detection';
 import { WhatsappNumberContext, DEFAULT_WHATSAPP_NUMBER } from '../contexts/whatsapp-number-context';
@@ -24,7 +25,7 @@ const Footer: React.FC = () => {
   const tiktokUrl = config?.redesSociales?.tiktok;
   const { label: businessAddress, mapsUrl } = resolveStoreLocation(config);
   const businessName = config?.nombre || 'GIO TECH';
-  const logoUrl = config?.logo?.trim() || '/giotech-favicon.png';
+  const logoUrl = config?.logo?.trim() || storeLogo;
   const currentYear = new Date().getFullYear();
 
   return (

@@ -103,7 +103,7 @@ describe('Header Component & Top Trust Bar', () => {
     const trustBar = screen.getByRole('region', { name: /Información de confianza/i });
     expect(trustBar).toBeInTheDocument();
     expect(trustBar).toHaveClass('gio-top-trust-bar');
-    expect(screen.getByAltText('GIO TECH')).toHaveAttribute('src', '/giotech-favicon.png');
+    expect(screen.getByAltText('GIO TECH')).toHaveAttribute('src', expect.stringContaining('store-logo.webp'));
   });
 
   it('renders the continuous marquee track with trust pillars and separators', () => {
