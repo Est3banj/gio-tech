@@ -1,5 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from "react";
-import { Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from "react-router-dom";
+import { Routes, Route, Navigate, matchPath, useNavigate, useLocation, useNavigationType } from "react-router-dom";
 
 import Catalogo from "./components/Catalogo";
 import Header from "./components/Header";
@@ -237,7 +237,7 @@ function AppContent() {
 
       {showHeaderAndFooter && <Footer />}
 
-      {showHeaderAndFooter && <WhatsappFloatingButton />}
+      {showHeaderAndFooter && !matchPath("/servicio-tecnico", location.pathname) && <WhatsappFloatingButton />}
 
       <CookieConsentBanner />
     </div>
