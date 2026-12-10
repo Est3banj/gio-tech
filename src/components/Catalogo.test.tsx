@@ -1,39 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter, Routes, Route, useParams } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation, useNavigate, useParams } from 'react-router-dom';
 import Catalogo from './Catalogo';
-import { WhatsappNumberProvider } from '../contexts/WhatsappNumberContext';
-import { CartProvider } from '../contexts/CartContext';
+import { reloadProducts } from '../hooks/useProducts';
 import type { Product } from '../types';
 import type { UseProductsReturn } from '../hooks/useProducts';
-import type { UseConfigReturn } from '../hooks/useConfig';
 
-// Mock dependencies
 const mockUseProducts = vi.fn<() => UseProductsReturn>();
-const mockUseConfig = vi.fn<() => UseConfigReturn>();
 
 vi.mock('../hooks/useProducts', () => ({
   useProducts: () => mockUseProducts(),
-}));
-
-vi.mock('../hooks/useConfig', () => ({
-  useConfig: () => mockUseConfig(),
+  reloadProducts: vi.fn(),
 }));
 
 vi.mock('./BannerSlider', () => ({
   default: () => <div data-testid="banner-slider">Banner Slider</div>,
-}));
-
-vi.mock('./GeminiChat', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./GeminiChat')>();
-  return {
-    ...actual,
-    default: () => <div data-testid="gemini-chat">Gemini Chat</div>,
-  };
-});
-
-vi.mock('./WelcomeModal', () => ({
-  default: () => <div data-testid="welcome-modal">Welcome Modal</div>,
 }));
 
 const mockProductsList: Product[] = [
@@ -78,33 +59,37 @@ const mockProductsList: Product[] = [
 // Stub de la ruta de detalle: permite assertear el redirect a /producto/:id
 const ProductoPageStub = () => {
   const { productId } = useParams();
-  return <div data-testid="producto-page">Producto {productId}</div>;
+  const { state } = useLocation();
+  return <div data-testid="producto-page" data-from={state?.from}>Producto {productId}</div>;
 };
+
+function HistoryControls() {
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  return (
+    <>
+      <button onClick={() => navigate(-1)}>Atrás</button>
+      <button onClick={() => navigate(1)}>Adelante</button>
+      <output data-testid="catalog-query">{search}</output>
+    </>
+  );
+}
 
 function renderCatalogo(initialEntries = ['/catalogo']) {
   return render(
     <MemoryRouter initialEntries={initialEntries}>
-      <WhatsappNumberProvider>
-        <CartProvider>
-          <Routes>
-            <Route path="/catalogo" element={<Catalogo />} />
-            <Route path="/producto/:productId" element={<ProductoPageStub />} />
-          </Routes>
-        </CartProvider>
-      </WhatsappNumberProvider>
+      <HistoryControls />
+      <Routes>
+        <Route path="/catalogo" element={<Catalogo />} />
+        <Route path="/producto/:productId" element={<ProductoPageStub />} />
+      </Routes>
     </MemoryRouter>
   );
 }
 
-describe('Catalogo Component - Control Hub Redesign', () => {
+describe('Catálogo de dispositivos', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    sessionStorage.setItem('gio_welcome_seen_sess_v1', 'true');
-    mockUseConfig.mockReturnValue({
-      config: { nombre: 'GIO TECH' },
-      isLoading: false,
-      error: null,
-    });
     mockUseProducts.mockReturnValue({
       products: mockProductsList,
       isLoading: false,
@@ -117,7 +102,7 @@ describe('Catalogo Component - Control Hub Redesign', () => {
 
     const brandSelect = screen.getByLabelText('Filtrar por marca');
     expect(brandSelect).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: /Todas las marcas \(4\)/i })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Marca' })).toHaveAttribute('value', '');
     expect(screen.getByRole('option', { name: /Apple \(1\)/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Redmi \(1\)/i })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /Samsung \(1\)/i })).toBeInTheDocument();
@@ -180,6 +165,8 @@ describe('Catalogo Component - Control Hub Redesign', () => {
     renderCatalogo();
 
     expect(screen.getByText('4 equipos')).toBeInTheDocument();
+    expect(screen.getAllByRole('searchbox')).toHaveLength(1);
+    expect(screen.queryByTestId('banner-slider')).not.toBeInTheDocument();
   });
 
   it('performs fuzzy search with Fuse.js matching with typo tolerance', () => {
@@ -240,9 +227,7 @@ describe('Catalogo Component - Control Hub Redesign', () => {
     const searchInput = screen.getByPlaceholderText('Buscar por nombre o descripción...');
     fireEvent.change(searchInput, { target: { value: 'xyznonexistentterm' } });
 
-    expect(
-      screen.getByText(/Lo sentimos, no se encontraron productos que coincidan con tu búsqueda o filtros./)
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No se encontraron productos' })).toBeInTheDocument();
 
     const resetButton = screen.getByRole('button', { name: 'Ver todos los productos' });
     fireEvent.click(resetButton);
@@ -274,11 +259,92 @@ describe('Catalogo Component - Control Hub Redesign', () => {
     expect(screen.getByText('Xiaomi Redmi Note 13 Pro')).toBeInTheDocument();
   });
 
+  it('lee todos los filtros de la URL, incluidos los enlaces de Inicio', () => {
+    renderCatalogo(['/catalogo?marca=Xiaomi&buscar=redmi&precio=1000000-2000000&orden=price_desc&asesor=asesor-publico']);
+
+    expect(screen.getByRole('searchbox')).toHaveValue('redmi');
+    expect(screen.getByLabelText('Filtrar por marca')).toHaveValue('Xiaomi');
+    expect(screen.getByLabelText('Filtrar por rango de precio')).toHaveValue('1000000-2000000');
+    expect(screen.getByLabelText('Ordenar productos')).toHaveValue('price_desc');
+    expect(screen.getByText('1 equipo')).toBeInTheDocument();
+    expect(screen.getByText('Xiaomi Redmi Note 13 Pro')).toBeInTheDocument();
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute('href', 'https://giotechshop.online/catalogo');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    expect(screen.getByTestId('catalog-query')).toHaveTextContent(/^\?asesor=asesor-publico$/);
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+  });
+
+  it('restaura filtros también al volver a una URL sin parámetros', () => {
+    renderCatalogo(['/catalogo', '/catalogo?marca=Apple&orden=name_desc&buscar=iphone']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }));
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(screen.getByLabelText('Filtrar por marca')).toHaveValue('');
+    expect(screen.getByLabelText('Ordenar productos')).toHaveValue('default');
+    expect(screen.getByText('4 equipos')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adelante' }));
+    expect(screen.getByRole('searchbox')).toHaveValue('iphone');
+    expect(screen.getByLabelText('Filtrar por marca')).toHaveValue('Apple');
+    expect(screen.getByLabelText('Ordenar productos')).toHaveValue('name_desc');
+  });
+
+  it('abre una ficha con su origen y recupera filtros y posición al volver', () => {
+    const url = '/catalogo?marca=Apple&orden=price_asc';
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    vi.stubGlobal('scrollY', 820);
+    try {
+      renderCatalogo([url]);
+      const card = screen.getByRole('link', { name: 'Ver producto: Apple iPhone 15 Pro' });
+      expect(card).toHaveAttribute('href', '/producto/3');
+
+      fireEvent.click(card);
+      expect(screen.getByTestId('producto-page')).toHaveAttribute('data-from', url);
+      fireEvent.click(screen.getByRole('button', { name: 'Atrás' }));
+
+      expect(screen.getByLabelText('Filtrar por marca')).toHaveValue('Apple');
+      expect(screen.getByLabelText('Ordenar productos')).toHaveValue('price_asc');
+      expect(scrollTo).toHaveBeenCalledWith(0, 820);
+    } finally {
+      scrollTo.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('filtra y muestra el precio promocional vigente y admite el precio legado', () => {
+    mockUseProducts.mockReturnValue({
+      products: [
+        { ...mockProductsList[0], promo: true, promoPrice: 350000 },
+        { ...mockProductsList[1], contado: undefined, precio: 450000 },
+        { ...mockProductsList[2], contado: undefined },
+      ],
+      isLoading: false,
+      error: null,
+    });
+
+    renderCatalogo(['/catalogo?precio=0-500000&orden=price_asc']);
+    expect(screen.getByText('2 equipos')).toBeInTheDocument();
+    expect(screen.getByText(/\$[\s\u00a0]*350\.000/)).toBeInTheDocument();
+    expect(screen.getByText(/\$[\s\u00a0]*450\.000/)).toBeInTheDocument();
+    expect(screen.queryByText('Apple iPhone 15 Pro')).not.toBeInTheDocument();
+  });
+
+  it('distingue un error de una búsqueda vacía y puede reintentar', () => {
+    mockUseProducts.mockReturnValue({ products: [], isLoading: false, error: new Error('Sin conexión') });
+    renderCatalogo();
+    expect(screen.getByRole('alert')).toHaveTextContent('No pudimos cargar el catálogo');
+    expect(screen.queryByText('No se encontraron productos')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(reloadProducts).toHaveBeenCalledOnce();
+  });
+
   it('deep link ?producto=ID redirige a /producto/ID sin renderizar catálogo ni prompt', () => {
     renderCatalogo(['/catalogo?producto=3']);
 
     // Redirect directo al detalle (Apple iPhone 15 Pro = id 3)
     expect(screen.getByTestId('producto-page')).toHaveTextContent('Producto 3');
+    expect(screen.getByTestId('producto-page')).not.toHaveAttribute('data-from');
     // Sin catálogo ni prompt "¿Qué quieres hacer?"
     expect(screen.queryByLabelText('Buscar dispositivos')).not.toBeInTheDocument();
     expect(screen.queryByText('¿Qué quieres hacer?')).not.toBeInTheDocument();

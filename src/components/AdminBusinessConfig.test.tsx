@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import AdminBusinessConfig from './AdminBusinessConfig';
 import * as configService from '../services/config.service';
+import { DEFAULT_MAPS_URL, DEFAULT_STORE_QUERY } from '../data/store-location';
 
 vi.mock('../services/config.service', () => ({
   updateConfig: vi.fn(),
@@ -71,6 +72,13 @@ describe('AdminBusinessConfig Component', () => {
     expect(screen.getByRole('button', { name: /Halloween/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Black Friday/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Actualizar Configuración/i })).toBeInTheDocument();
+  });
+
+  it('ofrece la dirección y la búsqueda oficial por defecto sin guardarlas automáticamente', () => {
+    render(<AdminBusinessConfig {...defaultProps} direccionNegocio={undefined} mapsUrlNegocio={undefined} />);
+    expect(screen.getByLabelText('Dirección Oficial del Local')).toHaveValue(DEFAULT_STORE_QUERY);
+    expect(screen.getByLabelText('Enlace de Ubicación en Google Maps')).toHaveValue(DEFAULT_MAPS_URL);
+    expect(configService.updateConfig).not.toHaveBeenCalled();
   });
 
   it('allows clicking theme presets to apply theme variables', () => {

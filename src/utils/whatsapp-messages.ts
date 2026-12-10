@@ -63,8 +63,8 @@ export function buildCreditoWhatsAppMessage(input: CreditoMsgInput): string {
     if (input.solo12Meses && input.cuotas12Str) {
       mensaje += `📆 *12 cuotas mensuales:* ${input.cuotas12Str}\n`;
     } else {
-      mensaje += `📆 *16 cuotas quincenales:* ${input.cuotas6Str}\n`;
-      mensaje += `📆 *8 cuotas mensuales:* ${input.cuotas8Str}\n`;
+      if (input.cuotas6Str) mensaje += `📆 *16 cuotas quincenales:* ${input.cuotas6Str}\n`;
+      if (input.cuotas8Str) mensaje += `📆 *8 cuotas mensuales:* ${input.cuotas8Str}\n`;
     }
   }
   mensaje += `\n👤 *Datos del cliente:*\n`;

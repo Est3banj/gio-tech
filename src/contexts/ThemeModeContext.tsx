@@ -1,143 +1,70 @@
-import React, { useState, useEffect, type ReactNode } from 'react';
-import {
-  ThemeModeContext,
-  type ThemeMode,
-  type ThemeModeContextType,
-} from './theme-mode-context';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { THEME_PREFERENCE_KEY, ThemeModeContext, type ThemeMode } from './theme-mode-context';
 
 export interface ThemeModeProviderProps {
   children: ReactNode;
   defaultMode?: ThemeMode;
 }
 
-const getInitialTheme = (defaultFallback?: ThemeMode): ThemeMode => {
-  if (typeof window === 'undefined') return defaultFallback || 'light';
-
+function readThemePreference(fallback: ThemeMode): ThemeMode {
   try {
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'dark' || savedTheme === 'light') {
-      return savedTheme;
-    }
+    const saved = window.localStorage.getItem(THEME_PREFERENCE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
   } catch {
-    // ignore localStorage read error
+    // Sin almacenamiento disponible se aplica el tema por defecto.
   }
+  return fallback;
+}
 
-  if (defaultFallback) return defaultFallback;
+export function ThemeModeProvider({ children, defaultMode = 'light' }: ThemeModeProviderProps) {
+  const [mode, setMode] = useState<ThemeMode>(() => readThemePreference(defaultMode));
+  const currentMode = useRef(mode);
 
-  if (typeof window.matchMedia === 'function') {
-    try {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      return prefersDark ? 'dark' : 'light';
-    } catch {
-      // ignore matchMedia error
-    }
-  }
-
-  return 'light';
-};
-
-export const ThemeModeProvider: React.FC<ThemeModeProviderProps> = ({
-  children,
-  defaultMode,
-}) => {
-  const [mode, setMode] = useState<ThemeMode>(() => getInitialTheme(defaultMode));
-
-  // Sincronización del DOM y persistencia en localStorage
-  useEffect(() => {
-    const isDark = mode === 'dark';
-    if (typeof document !== 'undefined') {
-      // index.html agrega dark-mode a <html> en la carga inicial; si solo
-      // tocamos <body>, quedaría atascado en dark y el toggle no funcionaría
-      // tras un reload. Mantenemos ambos nodos sincronizados.
-      document.documentElement.classList.toggle('dark-mode', isDark);
-      if (document.body) {
-        document.body.classList.toggle('dark-mode', isDark);
-      }
-    }
-    try {
-      localStorage.setItem('theme', mode);
-    } catch {
-      // ignore localStorage write error
-    }
+  useLayoutEffect(() => {
+    const dark = mode === 'dark';
+    document.documentElement.classList.toggle('dark-mode', dark);
+    document.body.classList.toggle('dark-mode', dark);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#111827' : '#FFFFFF');
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', mode);
   }, [mode]);
 
-  // Sincronización multi-pestaña y respuesta a cambios de preferencia del sistema
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    // Listener multi-pestaña
-    const handleStorageChange = (event: StorageEvent) => {
-      if (event.key === 'theme' && event.newValue) {
-        if (event.newValue === 'dark' || event.newValue === 'light') {
-          setMode(event.newValue);
-        }
-      }
-    };
-
-    window.addEventListener('storage', handleStorageChange);
-
-    // Listener de cambios del SO (solo si no hay preferencia manual forzada en localStorage)
-    let mediaQuery: MediaQueryList | null = null;
-    const handleSystemThemeChange = (e: MediaQueryListEvent | MediaQueryList) => {
+    function handleStorageChange(event: StorageEvent) {
+      if (event.key !== THEME_PREFERENCE_KEY && event.key !== null) return;
       try {
-        const saved = localStorage.getItem('theme');
-        // Si no hay preferencia guardada por el usuario, reaccionamos al sistema
-        if (!saved) {
-          setMode(e.matches ? 'dark' : 'light');
-        }
+        if (event.storageArea !== window.localStorage) return;
       } catch {
-        // ignore
+        return;
       }
-    };
-
-    if (typeof window.matchMedia === 'function') {
-      try {
-        mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-        if (typeof mediaQuery.addEventListener === 'function') {
-          mediaQuery.addEventListener('change', handleSystemThemeChange);
-        } else if ('addListener' in mediaQuery && typeof (mediaQuery as { addListener: unknown }).addListener === 'function') {
-          (mediaQuery as unknown as { addListener: (cb: (e: MediaQueryList) => void) => void }).addListener(handleSystemThemeChange);
-        }
-      } catch {
-        // ignore
-      }
+      const next = readThemePreference(defaultMode);
+      currentMode.current = next;
+      setMode(next);
     }
 
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-      if (mediaQuery) {
-        if (typeof mediaQuery.removeEventListener === 'function') {
-          mediaQuery.removeEventListener('change', handleSystemThemeChange);
-        } else if ('removeListener' in mediaQuery && typeof (mediaQuery as { removeListener: unknown }).removeListener === 'function') {
-          (mediaQuery as unknown as { removeListener: (cb: (e: MediaQueryList) => void) => void }).removeListener(handleSystemThemeChange);
-        }
-      }
-    };
-  }, []);
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, [defaultMode]);
 
-  const toggleTheme = () => {
-    setMode((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
+  function setThemeMode(next: ThemeMode) {
+    currentMode.current = next;
+    setMode(next);
+    try {
+      window.localStorage.setItem(THEME_PREFERENCE_KEY, next);
+    } catch {
+      // La elección sigue activa en esta pestaña si no puede guardarse.
+    }
+  }
 
-  const setThemeMode = (newMode: ThemeMode) => {
-    setMode(newMode);
-  };
-
-  const isDarkMode = mode === 'dark';
+  function toggleTheme() {
+    setThemeMode(currentMode.current === 'dark' ? 'light' : 'dark');
+  }
 
   return (
-    <ThemeModeContext.Provider
-      value={{
-        mode,
-        isDarkMode,
-        toggleTheme,
-        setThemeMode,
-      }}
-    >
+    <ThemeModeContext.Provider value={{ mode, isDarkMode: mode === 'dark', toggleTheme, setThemeMode }}>
       {children}
     </ThemeModeContext.Provider>
   );
-};
+}
 
 export { ThemeModeContext } from './theme-mode-context';
 export type { ThemeMode, ThemeModeContextType } from './theme-mode-context';

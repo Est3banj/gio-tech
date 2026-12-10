@@ -1,32 +1,77 @@
 // src/components/Header.tsx
-import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import Modal from "react-bootstrap/Modal";
 import { useConfig, useThemeMode } from "../hooks";
+import { useCart } from "../contexts/cart-context";
 import { toDisplayUrl } from "./common/image-blank-detection";
 import { HalloweenHeaderDecor } from "./HalloweenDecor";
+import CartDrawer, { CART_DRAWER_ID } from "./CartDrawer";
+import { resolveStoreLocation } from "../data/store-location";
 
-export const DEFAULT_HEADER_ADDRESS = "Cra. 32 #13 36, Puerto Asís, Putumayo";
+const MOBILE_MENU_ID = "store-mobile-menu";
+const DESKTOP_MEDIA = "(min-width: 992px)";
+const navLinks = [
+  { to: "/", label: "Inicio" },
+  { to: "/catalogo", label: "Catálogo" },
+  { to: "/servicio-tecnico", label: "Servicio técnico" },
+];
 
-const Header: React.FC = () => {
+export default function Header({ cartEnabled = false }: { cartEnabled?: boolean }) {
   const { config } = useConfig();
   const { isDarkMode, toggleTheme } = useThemeMode();
+  const { cartCount } = useCart();
   const location = useLocation();
+  const navigate = useNavigate();
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const desktopCart = useRef<HTMLButtonElement>(null);
+  const closingKey = useRef<string | null>(null);
+  const isMobileMenuOpen = location.state?.headerOverlay === "menu";
+  const isCartOpen = cartEnabled && location.state?.headerOverlay === "cart";
 
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  // El diálogo usa una entrada de historial en la misma URL. Así Atrás
+  // cierra el diálogo primero sin tocar la búsqueda ni los filtros.
+  const openOverlay = (headerOverlay: "menu" | "cart") => {
+    navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, {
+      state: { ...location.state, headerOverlay },
+      replace: isMobileMenuOpen,
+    });
+  };
+
+  const closeOverlay = useCallback(() => {
+    if (closingKey.current === location.key) return;
+    closingKey.current = location.key;
+    navigate(-1);
+  }, [location.key, navigate]);
 
   useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => {
-      document.body.style.overflow = 'unset';
-    };
-  }, [isMobileMenuOpen]);
+    closingKey.current = null;
+  }, [location.key]);
 
-  const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);
-  const closeMobileMenu = () => setIsMobileMenuOpen(false);
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const media = window.matchMedia(DESKTOP_MEDIA);
+    const closeOnDesktop = () => {
+      if (media.matches) closeOverlay();
+    };
+    closeOnDesktop();
+    media.addEventListener("change", closeOnDesktop);
+    return () => media.removeEventListener("change", closeOnDesktop);
+  }, [isMobileMenuOpen, closeOverlay]);
+
+  const closeCurrentPageMenu = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (location.pathname === event.currentTarget.pathname && !location.search && !location.hash) {
+      event.preventDefault();
+      closeOverlay();
+    }
+  };
+
+  const restoreCartFocus = () => {
+    if (isMobileMenuOpen) return;
+    const trigger = window.matchMedia(DESKTOP_MEDIA).matches ? desktopCart : menuToggle;
+    trigger.current?.focus({ preventScroll: true });
+  };
 
   const [scrolled, setScrolled] = useState(false);
 
@@ -42,7 +87,7 @@ const Header: React.FC = () => {
   const isHeroPage = location.pathname === "/" || location.pathname === "/servicio-tecnico";
   const isSolid = scrolled || !isHeroPage;
 
-  const address = config?.direccion?.trim() || DEFAULT_HEADER_ADDRESS;
+  const { address } = resolveStoreLocation(config);
 
   const isThemeActive = Boolean(config?.theme?.enabled);
   const themeVars = config?.theme?.vars || {};
@@ -51,6 +96,14 @@ const Header: React.FC = () => {
   const isChristmas = isThemeActive && currentThemeName === 'christmas';
   const isHalloween = isThemeActive && currentThemeName === 'halloween';
   const isBlackFriday = isThemeActive && currentThemeName === 'blackfriday';
+  const cartLabel = `Carrito (${cartCount} ${cartCount === 1 ? "producto" : "productos"})`;
+  const cartButtonContent = (
+    <>
+      <i className="bi bi-cart3" aria-hidden="true" />
+      <span>Carrito</span>
+      <span className="header-cart-count">{cartCount}</span>
+    </>
+  );
 
   const renderTrustContent = () => (
     <>
@@ -144,7 +197,7 @@ const Header: React.FC = () => {
         <div className="section-inner d-flex justify-content-between align-items-center">
           <div className="header-brand d-flex align-items-center gap-2 gap-md-3">
             {config?.logo && (
-              <Link to="/" className="d-flex align-items-center text-decoration-none" onClick={closeMobileMenu}>
+              <Link to="/" className="d-flex align-items-center text-decoration-none">
                 <img
                   src={toDisplayUrl(config.logo)}
                   alt={config.nombre || "Logo"}
@@ -153,68 +206,112 @@ const Header: React.FC = () => {
               </Link>
             )}
             {config?.nombre && (
-              <Link to="/" className="text-decoration-none" onClick={closeMobileMenu}>
-                <h2 className="fw-bold text-primary mb-0 header-title d-none d-sm-block">
+              <Link to="/" className="text-decoration-none">
+                <span className="fw-bold header-title">
                   {config.nombre}
-                </h2>
+                </span>
               </Link>
             )}
           </div>
 
-          <nav className="header-nav-desktop d-none d-lg-flex mb-0 mx-auto" aria-label="Navegación principal">
+          <nav className="header-nav-desktop d-none d-lg-flex mb-0 ms-auto me-3" aria-label="Navegación principal">
             <ul className="nav align-items-center mb-0">
-              <li className="nav-item">
-                <Link to="/" className={`nav-link-gio ${location.pathname === "/" ? "active" : ""}`}>Inicio</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/catalogo" className={`nav-link-gio ${location.pathname === "/catalogo" ? "active" : ""}`}>Catálogo</Link>
-              </li>
-              <li className="nav-item">
-                <Link to="/servicio-tecnico" className={`nav-link-gio ${location.pathname === "/servicio-tecnico" ? "active" : ""}`}>Servicio Técnico</Link>
-              </li>
+              {navLinks.map(({ to, label }) => (
+                <li className="nav-item" key={to}>
+                  <Link to={to} className={`nav-link-gio ${location.pathname === to ? "active" : ""}`} aria-current={location.pathname === to ? "page" : undefined}>
+                    {label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </nav>
 
           <div className="header-actions d-flex align-items-center gap-2 gap-md-3">
             <button
+              type="button"
               onClick={toggleTheme}
               className="theme-toggle-btn"
               title={isDarkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-              aria-label="Toggle theme"
+              aria-label={isDarkMode ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
             >
-              <i className={`bi ${isDarkMode ? "bi-sun-fill" : "bi-moon-fill"}`}></i>
+              <i className={`bi ${isDarkMode ? "bi-sun-fill" : "bi-moon-fill"}`} aria-hidden="true"></i>
             </button>
 
+            {cartEnabled && (
+              <button
+                ref={desktopCart}
+                type="button"
+                className="header-cart-button d-none d-lg-inline-flex"
+                onClick={() => openOverlay("cart")}
+                aria-label={cartLabel}
+                aria-haspopup="dialog"
+                aria-expanded={isCartOpen}
+                aria-controls={CART_DRAWER_ID}
+              >
+                {cartButtonContent}
+              </button>
+            )}
             <button
+              ref={menuToggle}
+              type="button"
               className="mobile-menu-toggle d-lg-none"
-              onClick={toggleMobileMenu}
-              aria-label="Toggle mobile menu"
+              onClick={() => {
+                menuToggle.current?.focus({ preventScroll: true });
+                openOverlay("menu");
+              }}
+              aria-label="Abrir menú"
+              aria-haspopup="dialog"
+              aria-controls={MOBILE_MENU_ID}
               aria-expanded={isMobileMenuOpen}
             >
-              <i className={`bi ${isMobileMenuOpen ? "bi-x-lg" : "bi-list"}`}></i>
+              <i className="bi bi-list" aria-hidden="true"></i>
             </button>
           </div>
         </div>
       </div>
 
-      {/* ─── Mobile Menu Overlay ─── */}
-      <div className={`mobile-nav-overlay d-lg-none ${isMobileMenuOpen ? "open" : ""}`}>
-        <nav className="mobile-nav-container" aria-label="Navegación móvil">
-          <ul className="mobile-nav-list">
-            <li>
-              <Link to="/" className={`mobile-nav-link ${location.pathname === "/" ? "active" : ""}`} onClick={closeMobileMenu}>Inicio</Link>
-            </li>
-            <li>
-              <Link to="/catalogo" className={`mobile-nav-link ${location.pathname === "/catalogo" ? "active" : ""}`} onClick={closeMobileMenu}>Catálogo</Link>
-            </li>
-            <li>
-              <Link to="/servicio-tecnico" className={`mobile-nav-link ${location.pathname === "/servicio-tecnico" ? "active" : ""}`} onClick={closeMobileMenu}>Servicio Técnico</Link>
-            </li>
-          </ul>
-        </nav>
-      </div>
+      <Modal
+        id={MOBILE_MENU_ID}
+        aria-labelledby={`${MOBILE_MENU_ID}-title`}
+        dialogClassName="header-mobile-menu"
+        animation={false}
+        show={isMobileMenuOpen}
+        onHide={closeOverlay}
+        restoreFocus={!isCartOpen}
+        restoreFocusOptions={{ preventScroll: true }}
+      >
+        <Modal.Header closeButton closeLabel="Cerrar menú">
+          <Modal.Title id={`${MOBILE_MENU_ID}-title`}>Menú</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <nav aria-label="Navegación móvil">
+            <ul className="mobile-nav-list">
+              {navLinks.map(({ to, label }) => (
+                <li key={to}>
+                  <Link to={to} replace className="mobile-nav-link" aria-current={location.pathname === to ? "page" : undefined} onClick={closeCurrentPageMenu}>
+                    {label}
+                  </Link>
+                </li>
+              ))}
+              {cartEnabled && (
+                <li>
+                  <button
+                    type="button"
+                    className="mobile-nav-link header-cart-button"
+                    onClick={() => openOverlay("cart")}
+                    aria-label={cartLabel}
+                    aria-haspopup="dialog"
+                    aria-controls={CART_DRAWER_ID}
+                  >
+                    {cartButtonContent}
+                  </button>
+                </li>
+              )}
+            </ul>
+          </nav>
+        </Modal.Body>
+      </Modal>
+      {cartEnabled && <CartDrawer show={isCartOpen} onHide={closeOverlay} onExited={restoreCartFocus} />}
     </header>
   );
-};
-
-export default Header;
+}

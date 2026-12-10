@@ -1,12 +1,13 @@
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { db } from "../firebase";
 import type { StoreConfig } from "../types";
+import { DEFAULT_STORE_ADDRESS } from "../data/store-location";
 
 export const DEFAULT_CONFIG: StoreConfig = {
   nombre: "GIO TECH",
   telefono: "3247349128",
   whatsappNumber: "3247349128",
-  direccion: "Cra. 32 #13 36, Puerto Asís, Putumayo",
+  direccion: DEFAULT_STORE_ADDRESS,
   theme: {
     enabled: false,
     start: null,

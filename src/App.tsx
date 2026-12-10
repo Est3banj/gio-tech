@@ -1,10 +1,9 @@
-import { useState, useEffect, useLayoutEffect, lazy, Suspense } from "react";
-import { Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from "react-router-dom";
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from "react";
+import { Routes, Route, Navigate, matchPath, useNavigate, useLocation, useNavigationType } from "react-router-dom";
 
 import Catalogo from "./components/Catalogo";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
-import CartFloatingButton from "./components/CartFloatingButton";
 import SnowfallEffect from "./components/SnowfallEffect";
 import WhatsappFloatingButton from "./components/WhatsappFloatingButton";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -70,17 +69,22 @@ function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
   const navigationType = useNavigationType();
+  const previousLocation = useRef(location);
 
-  // Scroll solo en PUSH: el catálogo abre la ficha arriba aunque su
+  // En PUSH el catálogo abre la ficha arriba aunque su
   // scroll en origen sea y=1200 (chunk cálido no clampa el documento).
   // POP queda intacto para que el browser restaure la posición de
   // origen (patrón estándar de scroll restoration en SPAs).
-  // REPLACE no toca el scroll (deep links / filtros de tienda).
+  // REPLACE conserva el scroll de filtros y deep links. Un enlace del menú
+  // reemplaza la entrada del diálogo, pero sí inicia la nueva página arriba.
   useLayoutEffect(() => {
-    if (navigationType === "PUSH" && !location.hash) {
+    const fromMenu = previousLocation.current.state?.headerOverlay === "menu";
+    previousLocation.current = location;
+    if ((navigationType === "PUSH" || (fromMenu && navigationType === "REPLACE"))
+      && !location.hash && !location.state?.headerOverlay && !location.state?.productPurchase) {
       window.scrollTo(0, 0);
     }
-  }, [location.key, navigationType, location.hash]);
+  }, [location, navigationType]);
 
   useEffect(() => {
     const unsubConfig = subscribeToConfig(
@@ -113,6 +117,7 @@ function AppContent() {
     !location.pathname.startsWith("/admin") &&
     location.pathname !== "/terminos" &&
     location.pathname !== "/cookies";
+  const cartEnabled = location.pathname === "/" || location.pathname === "/catalogo" || location.pathname.startsWith("/producto/");
 
   // Chrome de sesión (email + "Cerrar sesión") SOLO en superficies de app/auth
   // (/login, /panel). Nunca en la web pública —con o sin tema de temporada—:
@@ -126,7 +131,7 @@ function AppContent() {
 
   return (
     <div className="d-flex flex-column min-vh-100">
-      {showHeaderAndFooter && <Header />}
+      {showHeaderAndFooter && <Header cartEnabled={cartEnabled} />}
 
       {showSessionInfo && (
         <div className="section-inner session-bar d-flex justify-content-between align-items-center my-3 p-3 rounded shadow-sm">
@@ -232,11 +237,7 @@ function AppContent() {
 
       {showHeaderAndFooter && <Footer />}
 
-      {(location.pathname === "/" || location.pathname === "/catalogo" || location.pathname.startsWith("/producto/")) && (
-        <CartFloatingButton />
-      )}
-
-      {showHeaderAndFooter && <WhatsappFloatingButton />}
+      {showHeaderAndFooter && !matchPath("/servicio-tecnico", location.pathname) && <WhatsappFloatingButton />}
 
       <CookieConsentBanner />
     </div>

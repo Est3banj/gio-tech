@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, waitFor, act, fireEvent, cleanup } from '@testing-library/react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import ProductPage from './ProductPage'
 import { WhatsappNumberProvider } from '../contexts/WhatsappNumberContext'
 import { CartProvider } from '../contexts/CartContext'
@@ -137,13 +137,26 @@ const PRODUCTS: Product[] = [
   accesorioFinanciable(),
 ]
 
-function renderPage(path: string) {
+function HistoryControls() {
+  const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  return (
+    <>
+      <button type="button" onClick={() => navigate(-1)}>Atrás del navegador</button>
+      <span data-testid="product-location">{pathname}{search}</span>
+    </>
+  )
+}
+
+function renderPage(path: string, from?: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
+    <MemoryRouter initialEntries={from ? [from, { pathname: path, state: { from } }] : [path]}>
       <WhatsappNumberProvider>
         <CartProvider>
+          <HistoryControls />
           <Routes>
             <Route path="/producto/:productId" element={<ProductPage />} />
+            <Route path="/catalogo" element={<div>Catálogo</div>} />
           </Routes>
         </CartProvider>
       </WhatsappNumberProvider>
@@ -194,13 +207,13 @@ describe('ProductPage', () => {
     expect(recordProductView).toHaveBeenCalledWith('prod-1')
 
     // clic en "Ver detalles" de la primer card recomendada
-    fireEvent.click(screen.getAllByRole('button', { name: /Ver detalles/ })[0])
+    fireEvent.click(screen.getAllByRole('link', { name: /Ver producto:/ })[0])
 
     // mount del detalle destino = exactamente 1 vista del nuevo id
     await waitFor(() => {
       expect(recordProductView).toHaveBeenCalledTimes(2)
     })
-    const ids = recordProductView.mock.calls.map((c) => c[0] as string)
+    const ids = vi.mocked(recordProductView).mock.calls.map(([id]) => id)
     const nuevoId = ids[1]
     expect(nuevoId).not.toBe('prod-1')
     // si la card registrara vista al navegar, el nuevo id aparecería 2 veces (click + mount)
@@ -208,9 +221,11 @@ describe('ProductPage', () => {
   })
 
   // (3) PlanCuotas presente (Krediya) / ausente (iPhone)
-  it('PlanCuotas se renderiza en el bloque de precio con producto Krediya y NO con iPhone', () => {
+  it('Financiar conserva las cuotas informadas para Krediya y no las ofrece en iPhone', () => {
     renderPage('/producto/s24-krediya')
-    expect(screen.getByText('Simulador de Financiación')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Financiar' }))
+    fireEvent.click(screen.getByText('Ver cuotas informadas para este equipo'))
+    expect(screen.getByText('Cuotas informadas')).toBeInTheDocument()
     expect(screen.getByText('PLAN ESPECIAL EXCLUSIVO')).toBeInTheDocument()
     expect(getPrecio(`12 cuotas mensuales de ${formatPrice(350000)}`)).toBeInTheDocument()
     expect(screen.getByText(/Cuota inicial:/)).toBeInTheDocument()
@@ -218,7 +233,8 @@ describe('ProductPage', () => {
     cleanup()
 
     renderPage('/producto/prod-1')
-    expect(screen.queryByText('Simulador de Financiación')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Financiar' }))
+    expect(screen.queryByText('Ver cuotas informadas para este equipo')).not.toBeInTheDocument()
     expect(screen.queryByText(/cuotas quincenales:/i)).not.toBeInTheDocument()
   })
 
@@ -227,6 +243,9 @@ describe('ProductPage', () => {
     openSpy = vi.spyOn(window, 'open').mockImplementation(() => null)
     renderPage('/producto/prod-1')
 
+    fireEvent.click(screen.getByRole('button', { name: 'Comprar' }))
+    expect(screen.getByRole('dialog', { name: 'Cómo quieres comprar' })).toBeInTheDocument()
+    expect(openSpy).not.toHaveBeenCalled()
     const ctas = screen.getAllByRole('button', { name: /Comprar por WhatsApp/ })
     expect(ctas.length).toBeGreaterThanOrEqual(1)
     fireEvent.click(ctas[0])
@@ -251,6 +270,7 @@ describe('ProductPage', () => {
     cleanup()
     openSpy.mockClear()
     renderPage('/producto/promo-1')
+    fireEvent.click(screen.getByRole('button', { name: 'Comprar' }))
     const ctasPromo = screen.getAllByRole('button', { name: /Comprar por WhatsApp/ })
     fireEvent.click(ctasPromo[0])
 
@@ -275,18 +295,46 @@ describe('ProductPage', () => {
     expect(screen.queryByText('Elige cómo pagar:')).not.toBeInTheDocument()
   })
 
+  it('Comprar comparte el mismo diálogo de crédito y Atrás cierra sin perder el origen', () => {
+    const from = '/catalogo?marca=Apple&orden=price_asc'
+    renderPage('/producto/prod-1', from)
+
+    const buy = screen.getByRole('button', { name: 'Comprar' })
+    fireEvent.click(buy)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver opciones de financiación' }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.getByRole('dialog', { name: 'Selecciona una financiera' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás del navegador' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(buy).toHaveFocus()
+    expect(screen.getByTestId('product-location')).toHaveTextContent('/producto/prod-1')
+    expect(recordProductView).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('link', { name: 'Volver al catálogo' }))
+    expect(screen.getByTestId('product-location')).toHaveTextContent(from)
+  })
+
+  it('ficha directa ofrece un link normal y las condiciones de envío y garantía', () => {
+    renderPage('/producto/prod-1')
+    expect(screen.getByRole('link', { name: 'Garantía por escrito' })).toHaveAttribute('href', '/terminos#garantias')
+    expect(screen.getByRole('link', { name: /Consulta disponibilidad y costo/ })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\//))
+    fireEvent.click(screen.getByRole('link', { name: 'Volver al catálogo' }))
+    expect(screen.getByTestId('product-location')).toHaveTextContent('/catalogo')
+  })
+
   // (6) sin financiación → sin botón "Financiar"
-  it('producto sin financiación: solo "Comprar por WhatsApp", sin CTA "Financiar" y sin PlanCuotas', () => {
+  it('producto sin financiación: Comprar ofrece solo contado y conserva acceso al carrito', () => {
     renderPage('/producto/acc-1')
 
-    expect(screen.getAllByRole('button', { name: /Comprar por WhatsApp/ }).length).toBeGreaterThanOrEqual(1)
+    const buy = screen.getByRole('button', { name: 'Comprar' })
     expect(screen.queryByRole('button', { name: 'Financiar' })).not.toBeInTheDocument()
     // sin barra flotante: la compra vive 100% en el buybox inline (ML)
     expect(barraFlotante()).toBeNull()
     // y la acción de carrito sigue disponible dentro del buybox
-    expect(screen.getByRole('button', { name: /Agregar al carrito/ })).toBeInTheDocument()
-    // sin simulador Krediya (accesorios nunca aplican)
-    expect(screen.queryByText('Simulador de Financiación')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Añadir al carrito' })).toBeInTheDocument()
+    fireEvent.click(buy)
+    expect(screen.getByRole('button', { name: 'Comprar por WhatsApp' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ver opciones de financiación' })).not.toBeInTheDocument()
   })
 
   // Migrado de ProductCard.test — grilla iPhone: PayJoy deshabilitado, Esmiopcion avanza
@@ -339,7 +387,7 @@ describe('ProductPage', () => {
     renderPage('/producto/acc-2')
 
     expect(screen.getByRole('button', { name: 'Financiar' })).toBeInTheDocument()
-    expect(screen.queryByText('Simulador de Financiación')).not.toBeInTheDocument()
+    expect(screen.queryByText('Ver cuotas informadas para este equipo')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Financiar' }))
     await waitFor(() => {
@@ -368,7 +416,7 @@ describe('ProductPage', () => {
     renderPage('/producto/prod-1')
 
     expect(addToCartSpy).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: /Agregar al carrito/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir al carrito' }))
 
     expect(addToCartSpy).toHaveBeenCalledTimes(1)
     expect(addToCartSpy).toHaveBeenCalledWith(expect.objectContaining({ id: 'prod-1' }), 'contado')
@@ -377,16 +425,16 @@ describe('ProductPage', () => {
     expect(trackAddToCart).toHaveBeenCalledTimes(1)
     expect(trackAddToCart).toHaveBeenCalledWith(expect.objectContaining({ id: 'prod-1' }), 'contado')
     expect(trackPurchase).not.toHaveBeenCalled()
+    expect(screen.getByText('Añadido al carrito de cotización.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   // (12) PriceDisplay variant="page" renderiza precio promo + regular
   it('PriceDisplay variant="page" renderiza precio regular y promocional en el detalle', () => {
     renderPage('/producto/promo-1')
 
-    const pricing = document.querySelector('.product-pricing') as HTMLElement
+    const pricing = document.querySelector('.product-quote') as HTMLElement
     expect(pricing).not.toBeNull()
-    expect(within(pricing).getByText('Precio regular:')).toBeInTheDocument()
-    expect(within(pricing).getByText('Precio promocional:')).toBeInTheDocument()
     expect(within(pricing).getByText(normalizarTexto(formatPrice(5000000)), { normalizer: normalizarTexto })).toBeInTheDocument()
     expect(within(pricing).getByText(normalizarTexto(formatPrice(4500000)), { normalizer: normalizarTexto })).toBeInTheDocument()
   })
@@ -413,29 +461,22 @@ describe('ProductPage', () => {
     expect(barraFlotante()).toBeNull()
     const buybox = document.querySelector('.product-buybox') as HTMLElement
     expect(buybox).not.toBeNull()
-    expect(within(buybox).getByRole('button', { name: /Comprar por WhatsApp/ })).toBeInTheDocument()
+    expect(within(buybox).getByRole('button', { name: 'Comprar' })).toBeInTheDocument()
     expect(within(buybox).getByRole('button', { name: /Financiar/ })).toBeInTheDocument()
-    expect(within(buybox).getByRole('button', { name: /Agregar al carrito/ })).toBeInTheDocument()
+    expect(within(buybox).getByRole('button', { name: 'Añadir al carrito' })).toBeInTheDocument()
     // 2 CTAs de compra de la spec + la acción fantasma de carrito
-    expect(within(buybox).getAllByRole('button', { name: /Comprar por WhatsApp|Financiar/ })).toHaveLength(2)
+    expect(within(buybox).getAllByRole('button', { name: /^(Comprar|Financiar)$/ })).toHaveLength(2)
   })
 
-  it('recomendados: carrusel scroll-snap accesible y click de card navega al detalle', async () => {
+  it('recomendados: grilla sin carrusel y enlace al detalle', async () => {
     renderPage('/producto/prod-1')
 
-    const track = document.querySelector('.recommended-track') as HTMLElement
-    expect(track).not.toBeNull()
-    // región focuseable con nombre accesible (tab + flechas la desplazan)
-    expect(track.getAttribute('role')).toBe('region')
-    expect(track.getAttribute('aria-label')).toBe('Productos recomendados')
-    expect(track.tabIndex).toBe(0)
-    // huella fija: cada card en su slide (el CSS fija el ancho)
-    expect(track.querySelectorAll('.recommended-slide').length).toBeGreaterThan(1)
-    expect(track.children.length).toBe(track.querySelectorAll('.recommended-slide').length)
+    const recommendations = screen.getByRole('region', { name: 'También te puede interesar' })
+    expect(within(recommendations).getAllByRole('listitem')).toHaveLength(3)
 
     // la activación de la card sigue navegando (misma behavior de siempre)
     expect(recordProductView).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getAllByRole('button', { name: /Ver detalles/ })[0])
+    fireEvent.click(within(recommendations).getAllByRole('link', { name: /Ver producto:/ })[0])
     await waitFor(() => {
       expect(recordProductView).toHaveBeenCalledTimes(2)
     })
@@ -443,9 +484,9 @@ describe('ProductPage', () => {
 
   // ─── Rotación de recomendados: shuffle por visita, estable durante la ficha ───
   function nombresRecomendados(): string[] {
-    const track = document.querySelector('.recommended-track')
+    const track = document.querySelector('.product-recommendations')
     if (!track) return []
-    return [...track.querySelectorAll('.recommended-slide .product-card-title')].map(
+    return [...track.querySelectorAll('.product-card-title')].map(
       (el) => el.textContent?.trim() || '',
     )
   }
@@ -454,7 +495,6 @@ describe('ProductPage', () => {
     renderPage('/producto/prod-1')
 
     expect(nombresRecomendados()).not.toContain('iPhone 15')
-    // el resto del pool sigue disponible para tener scroll real
     expect(nombresRecomendados().length).toBeGreaterThan(1)
   })
 
@@ -477,30 +517,22 @@ describe('ProductPage', () => {
     renderPage('/producto/prod-1')
     const antes = nombresRecomendados()
 
-    // resize → sincronizarTrack → setState con objeto nuevo → re-render real
-    window.dispatchEvent(new Event('resize'))
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir al carrito' }))
     const despues = nombresRecomendados()
 
     expect(antes.length).toBeGreaterThan(1)
     expect(despues).toEqual(antes)
   })
 
-  // (10) Volver → step product + reset del wizard; (11) sin barra flotante +
-  // buybox sticky solo en step product (pulido ML: 0 fixed de compra en móvil)
-  it('sin barra flotante, buybox sticky en step product y "Volver" resetea el formulario', async () => {
+  it('Escape cierra, devuelve el foco y borra el formulario al reabrir', async () => {
     renderPage('/producto/prod-1')
 
-    // (11) ningún elemento de compra fixed + buybox en modo sticky
     expect(barraFlotante()).toBeNull()
-    expect(document.querySelector('.product-buybox')?.classList.contains('buybox-sticky')).toBe(true)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Financiar' }))
+    const finance = screen.getByRole('button', { name: 'Financiar' })
+    fireEvent.click(finance)
     await waitFor(() => {
       expect(screen.getByText('Selecciona una financiera')).toBeInTheDocument()
     })
-    // (11) en wizard el buybox sale del modo sticky (no compite con el overlay)
-    expect(document.querySelector('.product-buybox')?.classList.contains('buybox-sticky')).toBe(false)
-    expect(barraFlotante()).toBeNull()
 
     // entro al form y escribo (contraparte de "closing the modal resets the wizard state")
     fireEvent.click(screen.getByText('Sistecredito'))
@@ -512,12 +544,11 @@ describe('ProductPage', () => {
     })
     expect((screen.getByPlaceholderText('Nombres y apellidos') as HTMLInputElement).value).toBe('Juan Pérez')
 
-    // (10) Volver → step product
-    fireEvent.click(screen.getByRole('button', { name: 'Volver a detalles del producto' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape', keyCode: 27 })
     await waitFor(() => {
-      expect(screen.queryByText('Selecciona una financiera')).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
-    expect(document.querySelector('.product-buybox')?.classList.contains('buybox-sticky')).toBe(true)
+    expect(finance).toHaveFocus()
     expect(barraFlotante()).toBeNull()
     expect(screen.getByRole('button', { name: 'Financiar' })).toBeInTheDocument()
 
@@ -729,7 +760,7 @@ describe('ProductPage', () => {
 
       renderPage('/producto/prod-1')
 
-      expect(document.querySelector('.product-page-loading')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('Cargando producto')
       expect(screen.queryByText('Producto no encontrado')).not.toBeInTheDocument()
     })
   })
@@ -761,8 +792,8 @@ describe('ProductPage', () => {
     const buybox = document.querySelector('.product-buybox') as HTMLElement
     expect(buybox).not.toBeNull()
     // formatPrice(null | undefined) → '—' en vez de NaN/$0
-    expect(within(buybox).getByText('—')).toBeInTheDocument()
-    expect(within(buybox).getByRole('button', { name: /Comprar por WhatsApp/ })).toBeInTheDocument()
+    expect(within(buybox).getByText('Consultar precio')).toBeInTheDocument()
+    expect(within(buybox).getByRole('button', { name: 'Comprar' })).toBeInTheDocument()
     expect(within(buybox).getByRole('button', { name: /Financiar/ })).toBeInTheDocument()
     // Sin cuotas configuradas no debe aparecer el simulador de cuotas
     expect(buybox.querySelector('.simulator-container')).toBeNull()

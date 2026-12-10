@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import React from 'react';
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import CartFloatingButton from './CartFloatingButton';
+import CartDrawer from './CartDrawer';
 import { CartProvider } from '../contexts/CartContext';
 import { WhatsappNumberProvider } from '../contexts/WhatsappNumberContext';
 import { trackLead } from '../utils/metaPixel';
@@ -14,6 +14,16 @@ vi.mock('../utils/metaPixel', () => ({
   trackLead: vi.fn(),
 }));
 
+function CartHarness() {
+  const [show, setShow] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setShow(true)}>Ver carrito</button>
+      <CartDrawer show={show} onHide={() => setShow(false)} />
+    </>
+  );
+}
+
 function renderCartWithItems(items: CartItem[] = []) {
   localStorage.setItem('gio-tech-cart', JSON.stringify(items));
 
@@ -21,14 +31,14 @@ function renderCartWithItems(items: CartItem[] = []) {
     <MemoryRouter>
       <WhatsappNumberProvider>
         <CartProvider>
-          <CartFloatingButton />
+          <CartHarness />
         </CartProvider>
       </WhatsappNumberProvider>
     </MemoryRouter>
   );
 }
 
-describe('CartFloatingButton Component', () => {
+describe('CartDrawer', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();

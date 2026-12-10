@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   getMillis,
+  getProductCashPricing,
   esVentanaPromo,
   hasValidPromoPrice,
   badgeModeEfectivo,
@@ -11,6 +12,24 @@ import {
   resolveBadgeBg,
   resolveHighlightColor,
 } from './promo'
+
+describe('getProductCashPricing', () => {
+  const product = { id: 'phone', nombre: 'Teléfono', imagen: '', contado: 900000, precio: 950000 }
+
+  it('usa el precio legado solo cuando falta el precio de contado', () => {
+    expect(getProductCashPricing(product).regular).toBe(900000)
+    expect(getProductCashPricing({ ...product, contado: null }).regular).toBe(950000)
+    expect(getProductCashPricing({ ...product, contado: 0 }).regular).toBeNull()
+  })
+
+  it('solo devuelve promociones válidas dentro de su vigencia', () => {
+    const promo = { ...product, promo: true, promoPrice: 450000, promoStart: 100, promoEnd: 200 }
+    expect(getProductCashPricing(promo, 150)).toEqual({ regular: 900000, promo: 450000, inWindow: true })
+    expect(getProductCashPricing(promo, 201).promo).toBeNull()
+    expect(getProductCashPricing({ ...promo, promoPrice: 1000000 }, 150).promo).toBeNull()
+    expect(getProductCashPricing({ ...promo, promo: false }, 150).promo).toBeNull()
+  })
+})
 
 describe('getMillis', () => {
   it('devuelve null para null/undefined/0/empty (falsy)', () => {

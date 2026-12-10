@@ -1,771 +1,289 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
-import { useParams, Link, Navigate, useSearchParams, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useProducts, reloadProducts } from "../hooks/useProducts";
 import { useCart } from "../contexts/cart-context";
-import { useWhatsappNumber } from "../contexts/whatsapp-number-context";
-import { buildProductWhatsAppMessage, buildCreditoWhatsAppMessage, buildWhatsAppUrl, appendConsentEvidence } from "../utils/whatsapp-messages";
-import { trackLead } from "../utils/metaPixel";
+import { DEFAULT_WHATSAPP_NUMBER, useWhatsappNumber } from "../contexts/whatsapp-number-context";
 import { recordProductView } from "../services/productStats.service";
-import { recordLegalConsent } from "../services/legal-consent.service";
-import { useProductPricing } from "./product-card/useProductPricing";
-import CreditForm from "./product-card/CreditForm";
-import type { CreditFormStatus } from "./product-card/CreditForm";
-import type { ValidacionPhase, ValidacionStatus } from "./product-card/SistecreditoValidation";
-import PriceDisplay from "./product-card/PriceDisplay";
-import PlanCuotas from "./product-card/PlanCuotas";
-import FinancieraGrid from "./product-card/FinancieraGrid";
-import ProductImage from "./common/ProductImage";
-import { getProductType, FINANCIERAS } from "../data/financieras";
+import { getProductType } from "../data/financieras";
+import { formatNumber } from "../utils/formatters";
+import { buildWhatsAppUrl } from "../utils/whatsapp-messages";
 import { extractProductSpecs } from "../utils/specs-parser";
-import {
-  seleccionarDestacados,
-  mezclarPorVisita,
-  RECOMENDADOS_POOL,
-  RECOMENDADOS_COUNT,
-} from "../utils/featured-products";
-import type { Product, Financiera } from "../types";
+import { mezclarPorVisita, seleccionarDestacados } from "../utils/featured-products";
+import type { Product } from "../types";
 import ProductCard from "./ProductCard";
+import ProductImage from "./common/ProductImage";
+import { useProductPricing } from "./product-card/useProductPricing";
+import PriceDisplay from "./product-card/PriceDisplay";
+import ProductPurchaseDialog, { type PurchaseEntry } from "./product-card/ProductPurchaseDialog";
 import "./product-page.css";
 
-type Step = 'product' | 'credito-financieras' | 'credito-form';
-
-interface ProductPageProps {
-  productId?: string;
-}
-
-const ProductPage: React.FC<ProductPageProps> = ({ productId: propProductId }) => {
+export default function ProductPage({ productId: propProductId }: { productId?: string }) {
   const { productId: paramProductId } = useParams<{ productId?: string }>();
   const [searchParams] = useSearchParams();
-  const location = useLocation();
-  const navigate = useNavigate();
   const { products, isLoading, error } = useProducts();
-  const { addToCart } = useCart();
-  const rawPhoneNumber = useWhatsappNumber();
-  const phoneNumber = rawPhoneNumber || '573247349128';
+  const productId = (propProductId || paramProductId || searchParams.get("producto") || searchParams.get("id") || "").trim();
+  const product = productId ? products.find((item) => String(item.id).trim() === productId) : undefined;
 
-  // Product ID from prop, param, or query param (deep link)
-  const productId = propProductId || paramProductId || searchParams.get("producto") || searchParams.get("id") || "";
-
-  // Find product
-  const producto = useMemo(() => {
-    if (!productId || products.length === 0) return null;
-    return products.find((p) => String(p.id).trim() === productId.trim()) || null;
-  }, [productId, products]);
-
-  // Track view on mount
   useEffect(() => {
-    if (producto?.id) {
-      recordProductView(producto.id);
-    }
-  }, [producto?.id]);
-
-  // Pricing derivations (hook-safe: useProductPricing no usa hooks internos y tolera null)
-  const der = useProductPricing(producto);
-  const {
-    nombre,
-    descripcion,
-    contado,
-    showPromoPrice,
-    priceRegularStr,
-    pricePromoStr,
-    cuotaInicial,
-    cuotaInicialStr,
-    solo12Meses,
-    cuotas12,
-    cuotas12Str,
-    cuotas6Str,
-    cuotas8Str,
-    financierasDisponibles,
-    tieneFinanciacion,
-  } = der;
-
-  // Specs extraction
-  const isAccesorio = useMemo(() => {
-    if (!producto) return false;
-    const cat = (producto.categoria || '').toLowerCase();
-    if (cat.includes('accesorio') || cat.includes('accessory')) return true;
-    return getProductType(producto.marca, producto.nombre, producto.categoria) === 'accesorio';
-  }, [producto]);
-
-  const specs = useMemo(() => {
-    if (!producto || isAccesorio) {
-      return { almacenamiento: null, ram: null, camara: null, pantalla: null, bateria: null };
-    }
-    return extractProductSpecs(producto);
-  }, [producto, isAccesorio]);
-
-  const hasAnySpec = Boolean(
-    !isAccesorio && (specs.almacenamiento || specs.ram || specs.camara || specs.pantalla || specs.bateria)
-  );
-
-  // State
-  const [step, setStep] = useState<Step>('product');
-  const [selectedFinanciera, setSelectedFinanciera] = useState<Financiera | null>(null);
-  const [formData, setFormData] = useState<Record<string, string>>({});
-  const [formValid, setFormValid] = useState(false);
-  const [validPhase, setValidPhase] = useState<ValidacionPhase>('idle');
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  // Logo de financiera caído (404/asset inexistente): nombre de la financiera
-  // SOLO como fallback visible, nunca junto al logo (keyed por id para que
-  // cambiar de financiera reintente el logo nuevo).
-  const [logoFailedId, setLogoFailedId] = useState<string | null>(null);
-
-  // Gallery images (mock - would come from product.images in real scenario)
-  // Guard: Firestore es editable desde el admin, así que `imagenes` puede
-  // llegar como string u objeto. Sin el Array.isArray, `[main, ...additional]`
-  // repartiría un string carácter por carácter en las miniaturas.
-  const galleryImages = useMemo(() => {
-    if (!producto) return [];
-    const main = producto.imagen;
-    const additional = Array.isArray(producto.imagenes) ? producto.imagenes : [];
-    const extra = additional.filter((img): img is string => typeof img === 'string' && img.trim() !== '');
-    return main ? [main, ...extra] : [];
-  }, [producto]);
-
-  // Catálogo no disponible ≠ producto inexistente.
-  // Si la suscripción a Firestore falló (offline, permisos, red) o la lista
-  // vino vacía, `producto` también es null pero el producto SÍ existe: antes
-  // se le decía al usuario "Producto no encontrado / no existe o ha sido
-  // removido", que es mentira y era el reporte de "algunos productos no se
-  // muestran". El 404 real solo se muestra cuando HAY catálogo y el id no está.
-  if (!producto) {
-    if (isLoading) {
-      return (
-        <div className="product-page-loading">
-          <div className="spinner-border text-danger" role="status">
-            <span className="visually-hidden">Cargando...</span>
-          </div>
-        </div>
-      );
-    }
-
-    if (error || products.length === 0) {
-      return (
-        <div className="product-page-load-error" role="alert">
-          <div className="container py-5 text-center">
-            <i className="bi bi-cloud-slash display-1 text-muted mb-3" aria-hidden="true" />
-            <h2 className="text-primary mb-2">No pudimos cargar el catálogo</h2>
-            <p className="text-muted mb-4">
-              {error
-                ? "Revisa tu conexión e inténtalo de nuevo: el producto puede seguir disponible."
-                : "El catálogo no respondió. Inténtalo de nuevo en unos segundos."}
-            </p>
-            <button type="button" className="btn btn-primary" onClick={reloadProducts}>
-              <i className="bi bi-arrow-clockwise me-2" aria-hidden="true" /> Reintentar
-            </button>
-            <div className="mt-3">
-              <Link to="/catalogo" className="btn btn-outline-secondary">
-                <i className="bi bi-arrow-left me-2" aria-hidden="true" /> Volver al catálogo
-              </Link>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="product-page-not-found">
-        <div className="container py-5 text-center">
-          <i className="bi bi-search display-1 text-muted mb-3" />
-          <h2 className="text-primary mb-2">Producto no encontrado</h2>
-          <p className="text-muted mb-4">El producto que buscas no existe o ha sido removido.</p>
-          <Link to="/catalogo" className="btn btn-primary">
-            <i className="bi bi-arrow-left me-2" /> Volver al catálogo
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  // Handlers
-  const handleComprarWhatsApp = () => {
-    trackLead({
-      content_type: 'product',
-      content_ids: [producto.id],
-      content_name: producto.nombre,
-      value: der.contado || 0,
-      currency: 'COP',
-    });
-    if (phoneNumber) {
-      window.open(
-        buildWhatsAppUrl(
-          phoneNumber,
-          buildProductWhatsAppMessage({ nombre })
-        ),
-        '_blank'
-      );
-    }
-  };
-
-  const handleAgregarCarrito = () => {
-    // trackAddToCart vive dentro de CartContext (NO duplicar acá)
-    addToCart(producto, 'contado');
-  };
-
-  const handleSelectFinanciera = (financiera: Financiera) => {
-    setSelectedFinanciera(financiera);
-    setFormData({});
-    setFormValid(false);
-    setValidPhase('idle');
-    setStep('credito-form');
-  };
-
-  const handleCreditFormStatus = (status: CreditFormStatus) => {
-    setFormData(status.formData);
-    setFormValid(status.isValid);
-  };
-
-  const handleValidacionStatus = (status: ValidacionStatus) => {
-    setValidPhase(status.validPhase);
-  };
-
-  const handleSwitchFinanciera = (finId: string) => {
-    const fin = FINANCIERAS.find((f) => f.id === finId);
-    if (fin) {
-      handleSelectFinanciera(fin);
-    } else {
-      setStep('credito-financieras');
-    }
-  };
-
-  const handleEnviarWhatsApp = () => {
-    if (!selectedFinanciera || !formValid) return;
-
-    const mensaje = appendConsentEvidence(
-      buildCreditoWhatsAppMessage({
-        financiera: selectedFinanciera,
-        nombre,
-        precioStr: showPromoPrice ? pricePromoStr : priceRegularStr,
-        cuotaInicialStr,
-        solo12Meses,
-        cuotas12Str,
-        cuotas6Str,
-        cuotas8Str,
-        formData,
-      })
-    );
-
-    trackLead({
-      content_type: 'product',
-      content_ids: [producto.id],
-      content_name: producto.nombre,
-      value: producto.cuotas6 || producto.cuotas8 || 0,
-      currency: 'COP',
-    });
-
-    recordLegalConsent('credit');
-
-    if (phoneNumber) {
-      window.open(buildWhatsAppUrl(phoneNumber, mensaje), '_blank');
-    }
-  };
-
-  const handleShare = async () => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const shareUrl = `${origin}/producto/${producto.id}`;
-    const shareData = {
-      title: `${nombre} | GIO TECH`,
-      text: `Mira el ${nombre} en GIO TECH Putumayo:`,
-      url: shareUrl,
-    };
-
-    if (navigator.share) {
-      try {
-        await navigator.share(shareData);
-        return;
-      } catch (err: unknown) {
-        if (err instanceof Error && err.name === 'AbortError') return;
-      }
-    }
-
-    if (navigator.clipboard) {
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-      } catch {
-        window.prompt('Copia este enlace:', shareUrl);
-      }
-    }
-  };
-
-  const productType = getProductType(producto?.marca, producto?.nombre, producto?.categoria);
-  const breadcrumbItems = [
-    { label: "Inicio", href: "/" },
-    { label: "Catálogo", href: "/catalogo" },
-    { label: nombre, href: undefined },
-  ];
-
-  // Origen del detalle: ProductCard/SearchAutocomplete dejan { from } en el
-  // history state. Solo catálogo/tienda califican para navigate(-1): el
-  // browser restaura scroll + filtros (?marca= etc.) de la entrada de
-  // origen. Carga directa u otro origen (landing, otra ficha) → link
-  // normal a /catalogo (push → arranca arriba).
-  const desdeCatalogo = (() => {
-    const from = (location.state as { from?: string } | null)?.from;
-    return typeof from === "string" && (from === "/catalogo" || from.startsWith("/catalogo?") || from === "/tienda" || from.startsWith("/tienda?"));
-  })();
-
-  const handleVolverCatalogo = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!desdeCatalogo) return; // Link navega normal a /catalogo
-    event.preventDefault();
-    navigate(-1);
-  };
+    if (product?.id) recordProductView(product.id);
+  }, [product?.id]);
 
   return (
     <div className="product-page">
-      {/* Back + Breadcrumb */}
-      <nav className="product-breadcrumb" aria-label="Navegación">
-        <div className="container">
-          <Link to="/catalogo" className="product-back-link" onClick={handleVolverCatalogo}>
-            <i className="bi bi-chevron-left" aria-hidden="true" />
-            Volver al catálogo
-          </Link>
-          <ol className="breadcrumb mb-0">
-            {breadcrumbItems.map((item) => (
-              <li key={item.label} className="breadcrumb-item">
-                {item.href ? (
-                  <Link
-                    to={item.href}
-                    className="text-muted"
-                    onClick={item.href === "/catalogo" ? handleVolverCatalogo : undefined}
-                  >
-                    {item.label}
-                  </Link>
-                ) : (
-                  <span className="text-truncate" style={{ maxWidth: '200px' }}>{item.label}</span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </nav>
-
-      <main className="product-main">
-        <div className="container">
-          <div className="product-page-grid">
-            {/* ─── LEFT: GALLERY ─── */}
-            <aside className="product-gallery" aria-label="Galería de imágenes">
-              <div className="product-gallery-main">
-                <div className="product-gallery-viewport">
-                  <ProductImage
-                    src={galleryImages[selectedImageIndex] || producto.imagen}
-                    alt={`${nombre} - Vista ${selectedImageIndex + 1}`}
-                    brand={producto.marca}
-                    category={producto.categoria}
-                    className="product-main-image"
-                    loading="eager"
-                    decoding="async"
-                  />
-                </div>
-              </div>
-
-              {galleryImages.length > 1 && (
-                <div className="product-gallery-thumbs" role="list" aria-label="Miniaturas">
-                  {galleryImages.map((img, idx) => (
-                    <button
-                      key={idx}
-                      className={`product-thumb ${idx === selectedImageIndex ? 'active' : ''}`}
-                      onClick={() => setSelectedImageIndex(idx)}
-                      aria-label={`Ver imagen ${idx + 1}`}
-                      aria-current={idx === selectedImageIndex ? 'true' : 'false'}
-                      role="listitem"
-                    >
-                      <ProductImage
-                        src={img}
-                        alt={`${nombre} - Miniatura ${idx + 1}`}
-                        brand={producto.marca}
-                        category={producto.categoria}
-                        variant="thumb"
-                        className="product-thumb-image"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="product-gallery-actions">
-                <button
-                  className="btn btn-outline-secondary btn-sm"
-                  onClick={handleShare}
-                  aria-label="Compartir producto"
-                >
-                  <i className="bi bi-share" aria-hidden="true" />
-                </button>
-              </div>
-            </aside>
-
-            {/* ─── RIGHT: DETAILS ─── */}
-            <section className="product-details" aria-labelledby="product-title">
-              <header className="product-header">
-                {producto.marca && (
-                  <span className="product-brand-tag">{producto.marca}</span>
-                )}
-                <h1 id="product-title" className="product-title">{nombre}</h1>
-              </header>
-
-              {/* Specs chips */}
-              <div className="product-specs-rail" role="list" aria-label="Especificaciones">
-                {!isAccesorio && specs.almacenamiento && (
-                  <span className="spec-chip" role="listitem">
-                    <i className="bi bi-sd-card" aria-hidden="true"></i>
-                    <span>{specs.almacenamiento >= 1024 ? `${specs.almacenamiento / 1024}TB` : `${specs.almacenamiento}GB`}</span>
-                  </span>
-                )}
-                {!isAccesorio && specs.ram && (
-                  <span className="spec-chip" role="listitem">
-                    <i className="bi bi-memory" aria-hidden="true"></i>
-                    <span>{specs.ram}GB RAM</span>
-                  </span>
-                )}
-                {!isAccesorio && specs.camara && (
-                  <span className="spec-chip" role="listitem">
-                    <i className="bi bi-camera" aria-hidden="true"></i>
-                    <span>{specs.camara}MP</span>
-                  </span>
-                )}
-                {!isAccesorio && specs.bateria && (
-                  <span className="spec-chip" role="listitem">
-                    <i className="bi bi-battery-charging" aria-hidden="true"></i>
-                    <span>{specs.bateria}mAh</span>
-                  </span>
-                )}
-                {!isAccesorio && specs.pantalla && (
-                  <span className="spec-chip" role="listitem">
-                    <i className="bi bi-phone" aria-hidden="true"></i>
-                    <span>{specs.pantalla}"</span>
-                  </span>
-                )}
-                {(!hasAnySpec || isAccesorio) && (
-                  <span className="spec-chip spec-chip-default" role="listitem">
-                    <i className="bi bi-shield-check" aria-hidden="true"></i>
-                    <span>Garantía Oficial</span>
-                  </span>
-                )}
-              </div>
-
-              {/* ─── PURCHASE BOX (precio + CTAs + hint) ───
-                   En desktop ≥992 la caja queda sticky (estilo MercadoLibre):
-                   visible mientras se scrollea la columna derecha. En móvil y
-                   en el wizard de crédito se queda en flujo normal. */}
-              <div className={`product-buybox${step === 'product' ? ' buybox-sticky' : ''}`}>
-                <div className="product-pricing">
-                  <PriceDisplay variant="page" der={der} />
-                  {der.mostrarPlanCuotas && (
-                    <PlanCuotas
-                      cuotaInicial={cuotaInicial}
-                      cuotaInicialStr={cuotaInicialStr}
-                      solo12Meses={solo12Meses}
-                      cuotas12={cuotas12}
-                      cuotas12Str={cuotas12Str}
-                      cuotas6Str={cuotas6Str}
-                      cuotas8Str={cuotas8Str}
-                    />
-                  )}
-                </div>
-
-                <div className="product-actions">
-                  <div className="product-actions-row">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-lg product-btn-contado"
-                      onClick={handleComprarWhatsApp}
-                    >
-                      <i className="bi bi-whatsapp me-2" aria-hidden="true" />
-                      <span>Comprar por WhatsApp</span>
-                    </button>
-                    {tieneFinanciacion && (
-                      <button
-                        type="button"
-                        className="btn btn-outline-primary btn-lg product-btn-financiar"
-                        onClick={() => setStep('credito-financieras')}
-                      >
-                        <i className="bi bi-credit-card me-2" aria-hidden="true" />
-                        <span>Financiar</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {tieneFinanciacion && (
-                    <div className="product-financing-hint">
-                      <i className="bi bi-credit-card me-1" aria-hidden="true" />
-                      <span>Disponible en {financierasDisponibles.length} financiera{financierasDisponibles.length > 1 ? 's' : ''}</span>
-                    </div>
-                  )}
-
-                  {/* Acción fantasma (NO tercer CTA de compra): con la barra
-                      sticky móvil eliminada (patrón ML: 0 fixed en móvil) el
-                      carrito se agrega DESDE el buybox, en flujo. Conserva
-                      addToCart + trackAddToCart y NO abre WhatsApp (bug
-                      paymentAction). */}
-                  <button
-                    type="button"
-                    className="product-btn-addcart"
-                    onClick={handleAgregarCarrito}
-                  >
-                    <i className="bi bi-cart-plus" aria-hidden="true" />
-                    <span>Agregar al carrito</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* ─── SHIPPING & WARRANTY ─── */}
-              <div className="product-benefits">
-                <div className="benefit-item">
-                  <i className="bi bi-truck me-2" aria-hidden="true" />
-                  <span>Envíos a todo Putumayo</span>
-                </div>
-                <div className="benefit-item">
-                  <i className="bi bi-shield-check me-2" aria-hidden="true" />
-                  <span>Garantía por escrito</span>
-                </div>
-                <div className="benefit-item">
-                  <i className="bi bi-credit-card-2-front me-2" aria-hidden="true" />
-                  <span>Financiación inmediata</span>
-                </div>
-              </div>
-
-              {/* ─── STEP-BASED CONTENT (Payment/Financing) ─── */}
-              {step !== 'product' && (
-                <div className="product-step-content" role="dialog" aria-modal="true" aria-labelledby="step-title">
-                  {/* Panel único: header + contenido comparten un solo contenedor.
-                      Sin este wrapper, .product-step-content (flex) trataba a
-                      .step-header y .step-content como DOS paneles lado a lado —
-                      recortado en 375px. */}
-                  <div className="step-panel">
-                    <div className="step-header">
-                      <button
-                        type="button"
-                        className="btn btn-link p-0"
-                        onClick={() => { setStep('product'); setSelectedFinanciera(null); }}
-                        aria-label="Volver a detalles del producto"
-                      >
-                        <i className="bi bi-arrow-left me-1" /> Volver
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-link p-0 ms-auto"
-                        onClick={() => { setStep('product'); setSelectedFinanciera(null); }}
-                        aria-label="Cerrar"
-                      >
-                        <i className="bi bi-x" />
-                      </button>
-                    </div>
-
-                    {step === 'credito-financieras' && (
-                      <div className="step-content">
-                        <h3 id="step-title" className="step-title">Selecciona una financiera</h3>
-                        <FinancieraGrid
-                          financierasDisponibles={financierasDisponibles}
-                          onSelect={handleSelectFinanciera}
-                        />
-                      </div>
-                    )}
-
-                    {step === 'credito-form' && selectedFinanciera && (
-                      <div className="step-content">
-                        <h3
-                          id="step-title"
-                          className="step-title"
-                          aria-label={selectedFinanciera.nombre}
-                        >
-                          <img
-                            src={`/logoscredito/${selectedFinanciera.id.toLowerCase()}.webp`}
-                            alt=""
-                            className={`financiera-logo-sm${logoFailedId === selectedFinanciera.id ? ' d-none' : ''}`}
-                            onError={() => setLogoFailedId(selectedFinanciera.id)}
-                          />
-                          {logoFailedId === selectedFinanciera.id && (
-                            <span className="financiera-name-fallback">
-                              {selectedFinanciera.nombre}
-                            </span>
-                          )}
-                        </h3>
-                        <CreditForm
-                          key={selectedFinanciera.id}
-                          financiera={selectedFinanciera}
-                          contado={contado}
-                          productType={productType}
-                          productName={nombre}
-                          onValidSubmit={() => handleEnviarWhatsApp()}
-                          onStatusChange={handleCreditFormStatus}
-                          onValidacionStatusChange={handleValidacionStatus}
-                          onSwitchFinanciera={handleSwitchFinanciera}
-                        />
-                        <div className="credit-form-actions">
-                          <button
-                            type="button"
-                            className="btn btn-outline-secondary w-100"
-                            onClick={() => { setStep('credito-financieras'); setSelectedFinanciera(null); }}
-                          >
-                            <i className="bi bi-arrow-left me-2" /> Cambiar financiera
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-primary w-100 btn-validar"
-                            onClick={handleEnviarWhatsApp}
-                            disabled={!formValid || validPhase === 'validating'}
-                            aria-busy={validPhase === 'validating'}
-                          >
-                            {validPhase === 'validating' ? (
-                              <>
-                                <span className="spinner-border spinner-border-sm me-2" aria-hidden="true" />
-                                Validando...
-                              </>
-                            ) : (
-                              <>
-                                <i className="bi bi-whatsapp me-2" aria-hidden="true" />
-                                Enviar por WhatsApp
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                      )}
-                  </div>
-                </div>
-              )}
-            </section>
-
-            {/* ─── LEFT BOTTOM: DESCRIPCIÓN + RECOMENDADOS ───
-                 Vive en la COLUMNA IZQUIERDA (debajo de la galería), fuera de
-                 .product-details: la buybox sticky (columna derecha) ya no
-                 flota sobre las cards al scrollear. El runway del sticky lo
-                 da .product-details estirado a la fila completa del grid
-                 (grid-row: 1 / span 2 + align stretch). */}
-            <div className="product-lower">
-              {descripcion && (
-                <div className="product-description">
-                  <p>{descripcion}</p>
-                </div>
-              )}
-
-              <RecommendedProducts key={producto.id} currentProductId={producto.id} />
-            </div>
+      <div className="product-container">
+        <BackToCatalog />
+        {product ? (
+          <ProductDetail key={product.id} product={product} products={products} />
+        ) : isLoading ? (
+          <div className="product-state" role="status">Cargando producto…</div>
+        ) : error || products.length === 0 ? (
+          <div className="product-state" role="alert">
+            <h1>No pudimos cargar el catálogo</h1>
+            <p>{error ? "Revisa tu conexión e inténtalo de nuevo: el producto puede seguir disponible." : "El catálogo no respondió. Inténtalo de nuevo en unos segundos."}</p>
+            <button type="button" className="product-button product-button-primary" onClick={reloadProducts}>Reintentar</button>
           </div>
-        </div>
-      </main>
-    </div>
-  );
-};
-
-// ─── Recommended Products: carrusel scroll-snap con huella fija (ML) ───
-// Reemplaza la grilla: la longitud vertical deja de crecer con el
-// inventario y el layout no se reorganiza bajo el pulgar. El track es una
-// región focuseable (tabindex=0) para desplazarlo con el teclado.
-function RecommendedProducts({ currentProductId }: { currentProductId: string }) {
-  const { products } = useProducts();
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [trackEstado, setTrackEstado] = useState({
-    scrolleable: false,
-    alInicio: true,
-    alFinal: true,
-  });
-
-  // Semilla del shuffle: se genera UNA vez al montar (el `key` de la ficha
-  // la renueva al cambiar de producto) — el mezclado NO corre en cada render,
-  // así la lista queda estable durante toda la visita.
-  const [semilla] = useState(() => Math.random());
-
-  const recomendados = useMemo(() => {
-    // Candidatos: pool determinista del día (12), excluido el producto
-    // actual ANTES de recortar (así el carrusel siempre tiene inventario
-    // para tener scroll real). Recién ahí el shuffle por visita: distinto
-    // en cada recarga, mismo resultado si el usuario solo re-renderiza.
-    const candidatos = seleccionarDestacados(
-      products,
-      new Date(),
-      RECOMENDADOS_POOL,
-    ).filter((p) => String(p.id) !== String(currentProductId));
-    return mezclarPorVisita(candidatos, semilla).slice(0, RECOMENDADOS_COUNT);
-  }, [products, currentProductId, semilla]);
-
-  const sincronizarTrack = useCallback(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-    setTrackEstado({
-      scrolleable: max > 4,
-      alInicio: el.scrollLeft <= 4,
-      alFinal: el.scrollLeft >= max - 4,
-    });
-  }, []);
-
-  // Identidad del contenido del track. Si cambia (llegan los stats de
-  // popularidad, o el catálogo vivo actualiza), React reordena/remezcla
-  // las slides y el navegador re-snap-ea SIGUIENDO al elemento que tenía
-  // el snap → el carrusel saltaba de la 1ª a la 4ª card (medido: scrollLeft
-  // 2 → 728 a los ~1s de cargar). Al cambiar la lista, se vuelve al inicio.
-  const lista = recomendados.map((p) => String(p.id)).join('|');
-
-  // Recalcula flechas/estados al montar, al cambiar la lista y al
-  // redimensionar: de eso dependen los botones y sus estados disabled.
-  useEffect(() => {
-    const el = trackRef.current;
-    if (el && el.scrollLeft !== 0) el.scrollLeft = 0;
-    sincronizarTrack();
-  }, [lista, sincronizarTrack]);
-
-  useEffect(() => {
-    window.addEventListener('resize', sincronizarTrack);
-    return () => window.removeEventListener('resize', sincronizarTrack);
-  }, [sincronizarTrack]);
-
-  const desplazar = (direccion: 1 | -1) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const slide = el.querySelector<HTMLElement>('.recommended-slide');
-    const paso = (slide?.offsetWidth || 224) + 12; // ancho + gap (huella ML)
-    el.scrollBy?.({ left: direccion * paso, behavior: 'smooth' });
-  };
-
-  // Espera al catálogo: sin productos no hay candidatos que mostrar.
-  // (Antes además esperaba los stats de popularidad, que hoy ya no
-  // alimentan el carrusel.)
-  if (recomendados.length === 0) return null;
-
-  return (
-    <section className="recommended-section" aria-labelledby="recommended-title">
-      <div className="recommended-header">
-        <h2 id="recommended-title" className="recommended-title">También te puede interesar</h2>
-        {trackEstado.scrolleable && (
-          <div className="recommended-nav">
-            <button
-              type="button"
-              className="recommended-nav-btn"
-              onClick={() => desplazar(-1)}
-              disabled={trackEstado.alInicio}
-              aria-label="Desplazar a productos recomendados anteriores"
-            >
-              <i className="bi bi-chevron-left" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="recommended-nav-btn"
-              onClick={() => desplazar(1)}
-              disabled={trackEstado.alFinal}
-              aria-label="Desplazar a más productos recomendados"
-            >
-              <i className="bi bi-chevron-right" aria-hidden="true" />
-            </button>
+        ) : (
+          <div className="product-state">
+            <h1>Producto no encontrado</h1>
+            <p>El producto que buscas no existe o ha sido removido.</p>
           </div>
         )}
       </div>
-
-      <div
-        className="recommended-track"
-        ref={trackRef}
-        tabIndex={0}
-        role="region"
-        aria-label="Productos recomendados"
-        onScroll={sincronizarTrack}
-      >
-        {recomendados.map((producto) => (
-          <div className="recommended-slide" key={producto.id}>
-            <ProductCard producto={producto} />
-          </div>
-        ))}
-      </div>
-    </section>
+    </div>
   );
 }
 
-export default ProductPage;
+function BackToCatalog() {
+  const { state } = useLocation();
+  const navigate = useNavigate();
+  const from = state?.from;
+  const origin = typeof from === "string" && /^\/(?:catalogo|tienda)(?:[?#]|$)/.test(from) ? from : null;
+
+  function goBack(event: MouseEvent<HTMLAnchorElement>) {
+    if (!origin || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    navigate(-1);
+  }
+
+  return (
+    <nav aria-label="Navegación de producto">
+      <Link to={origin ?? "/catalogo"} className="product-back-link" onClick={goBack}>
+        <i className="bi bi-arrow-left" aria-hidden="true" /> Volver al catálogo
+      </Link>
+    </nav>
+  );
+}
+
+function ProductDetail({ product, products }: { product: Product; products: Product[] }) {
+  const pricing = useProductPricing(product);
+  const { nombre, descripcion, tieneFinanciacion } = pricing;
+  const phoneNumber = useWhatsappNumber() || DEFAULT_WHATSAPP_NUMBER;
+  const { addToCart } = useCart();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const closingKey = useRef<string | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const hadPurchase = useRef(false);
+  const [addedCount, setAddedCount] = useState(0);
+  const session = (location.state as { productPurchase?: { id: string; entry: unknown } } | null)?.productPurchase;
+  const entry: PurchaseEntry | null = session?.id === product.id && (session.entry === "buy" || session.entry === "credit")
+    ? session.entry : null;
+
+  const specs = extractProductSpecs(product);
+  const capacity = [
+    specs.almacenamiento && (specs.almacenamiento >= 1024
+      ? `${formatNumber(specs.almacenamiento / 1024)} TB`
+      : `${formatNumber(specs.almacenamiento)} GB`),
+    specs.ram && `${formatNumber(specs.ram)} GB RAM`,
+  ].filter(Boolean).join(" · ");
+  const features = [
+    { label: "Pantalla", value: specs.pantalla && `${formatNumber(specs.pantalla)} pulgadas` },
+    { label: "Cámara", value: specs.camara && `${formatNumber(specs.camara)} MP` },
+    { label: "Batería", value: specs.bateria && `${formatNumber(specs.bateria)} mAh` },
+    { label: "Almacenamiento", value: specs.almacenamiento && `${formatNumber(specs.almacenamiento)} GB` },
+    { label: "Memoria RAM", value: specs.ram && `${formatNumber(specs.ram)} GB` },
+  ].filter(({ value }) => Boolean(value));
+  const shippingUrl = buildWhatsAppUrl(phoneNumber, `Hola, quiero consultar la cobertura y el costo de envío de ${nombre}.`);
+
+  useEffect(() => { closingKey.current = null; }, [location.key]);
+
+  // restoreFocus de react-bootstrap puede perder el foco cuando el diálogo se
+  // desmonta (dev con StrictMode): devolvemos el foco al botón que lo abrió,
+  // igual que hace Header para su menú y su carrito.
+  useEffect(() => {
+    if (entry) {
+      hadPurchase.current = true;
+      return;
+    }
+    if (!hadPurchase.current) return;
+    hadPurchase.current = false;
+    const opener = openerRef.current;
+    openerRef.current = null;
+    if (opener?.isConnected && (document.activeElement === document.body || document.activeElement === null)) {
+      opener.focus({ preventScroll: true });
+    }
+  }, [entry]);
+
+  function openPurchase(event: MouseEvent<HTMLButtonElement>, action: PurchaseEntry) {
+    event.currentTarget.focus({ preventScroll: true });
+    openerRef.current = event.currentTarget;
+    navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, {
+      state: { ...location.state, productPurchase: { id: product.id, entry: action } },
+    });
+  }
+
+  function closePurchase() {
+    if (!entry || closingKey.current === location.key) return;
+    closingKey.current = location.key;
+    navigate(-1);
+  }
+
+  return (
+    <article aria-labelledby="product-title">
+      <link rel="canonical" href={`https://giotechshop.online/producto/${encodeURIComponent(product.id)}`} />
+      <div className="product-layout">
+        <header className="product-identity">
+          <h1 id="product-title">{nombre}</h1>
+          {capacity && <p>{capacity}</p>}
+        </header>
+        <ProductGallery product={product} name={nombre} />
+        <div className="product-commerce">
+          <section className="product-buybox" aria-labelledby="product-options">
+            <h2 id="product-options">Opciones de compra</h2>
+            <div className="product-quote">
+              <div>
+                <h3>Contado · COP</h3>
+                <PriceDisplay variant="catalog" der={pricing} />
+                {pricing.priceRegularStr !== "—" && <p>Precio de referencia</p>}
+              </div>
+              <div>
+                <h3>Crédito</h3>
+                <strong>{tieneFinanciacion ? "Por consultar" : "No disponible"}</strong>
+                {tieneFinanciacion && <p>Sujeto a aprobación</p>}
+              </div>
+            </div>
+            <div className="product-actions">
+              <button type="button" className="product-button product-button-primary" aria-haspopup="dialog" onClick={(event) => openPurchase(event, "buy")}>Comprar</button>
+              {tieneFinanciacion && (
+                <button type="button" className="product-button" aria-haspopup="dialog" onClick={(event) => openPurchase(event, "credit")}>Financiar</button>
+              )}
+            </div>
+            <button type="button" className="product-text-button product-btn-addcart" onClick={() => {
+              addToCart(product, "contado");
+              setAddedCount((count) => count + 1);
+            }}>
+              Añadir al carrito
+            </button>
+            <p className="product-cart-confirmation" role="status">
+              {addedCount > 0 && (addedCount === 1 ? "Añadido al carrito de cotización." : `${addedCount} unidades añadidas al carrito de cotización.`)}
+            </p>
+          </section>
+          <section className="product-shipping" aria-labelledby="product-shipping">
+            <h2 id="product-shipping">Envíos a todo el Putumayo</h2>
+            <a href={shippingUrl} target="_blank" rel="noopener noreferrer">Consulta disponibilidad y costo por WhatsApp.</a>
+            <Link to="/terminos#garantias">Garantía por escrito</Link>
+          </section>
+        </div>
+      </div>
+      {(features.length > 0 || descripcion) && (
+        <section className="product-section" aria-labelledby="product-features">
+          <h2 id="product-features">Características</h2>
+          {features.length > 0 && (
+            <dl className="product-features">
+              {features.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+          )}
+          {descripcion && <p className="product-description">{descripcion}</p>}
+        </section>
+      )}
+      <RecommendedProducts products={products} currentProduct={product} />
+      {entry && (
+        <ProductPurchaseDialog product={product} pricing={pricing} phoneNumber={phoneNumber} initialEntry={entry} onClose={closePurchase} />
+      )}
+    </article>
+  );
+}
+
+function ProductGallery({ product, name }: { product: Product; name: string }) {
+  const images = [...new Set([product.imagen, ...(Array.isArray(product.imagenes) ? product.imagenes : [])]
+    .filter((image): image is string => typeof image === "string" && Boolean(image.trim())))];
+  const [selected, setSelected] = useState("");
+  const currentImage = images.includes(selected) ? selected : images[0];
+  const [copied, setCopied] = useState(false);
+
+  async function share() {
+    const url = `${window.location.origin}/producto/${encodeURIComponent(product.id)}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: `${name} | GIO TECH`, text: `Mira el ${name} en GIO TECH Putumayo:`, url });
+        return;
+      } catch (error: unknown) {
+        if (error instanceof Error && error.name === "AbortError") return;
+      }
+    }
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        return;
+      }
+    } catch { /* Si el portapapeles falla, muestra el enlace para copiarlo. */ }
+    window.prompt("Copia este enlace:", url);
+  }
+
+  return (
+    <figure className="product-gallery" aria-label="Galería de imágenes">
+      <div className="product-image-frame">
+        <ProductImage src={currentImage} alt={currentImage ? `${name} - Vista ${images.indexOf(currentImage) + 1}` : `Imagen de ${name} no disponible`} brand={product.marca} category={product.categoria} loading="eager" fetchPriority="high" />
+      </div>
+      {images.length > 1 && (
+        <ul className="product-thumbnails" aria-label="Miniaturas">
+          {images.map((image, index) => (
+            <li key={image}>
+              <button type="button" aria-label={`Ver imagen ${index + 1}`} aria-pressed={image === currentImage} onClick={() => setSelected(image)}>
+                <ProductImage src={image} alt="" variant="thumb" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <figcaption>
+        <span>{currentImage && `Imagen de referencia${product.marca ? ` · ${product.marca}` : ""}`}</span>
+        <button type="button" className="product-text-button" onClick={share} aria-label="Compartir producto">Compartir</button>
+        <span className="visually-hidden" role="status">{copied && "Enlace copiado"}</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+function RecommendedProducts({ products, currentProduct }: { products: Product[]; currentProduct: Product }) {
+  const [seed] = useState(() => Math.random());
+  const recommendations = useMemo(() => {
+    const category = currentProduct.categoria?.trim().toLowerCase();
+    const brand = currentProduct.marca?.trim().toLowerCase();
+    const type = getProductType(currentProduct.marca, currentProduct.nombre, currentProduct.categoria);
+    const candidates = products.filter(({ id }) => id !== currentProduct.id);
+    const pool = seleccionarDestacados(candidates, undefined, candidates.length);
+    return mezclarPorVisita(pool, seed)
+      .map((product) => {
+        const sameCategory = Boolean(category && product.categoria?.trim().toLowerCase() === category);
+        const sameType = getProductType(product.marca, product.nombre, product.categoria) === type;
+        const sameBrand = Boolean(brand && product.marca?.trim().toLowerCase() === brand);
+        return { product, score: Number(sameCategory) * 4 + Number(sameType) * 2 + Number(sameBrand) };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map(({ product }) => product);
+  }, [products, currentProduct, seed]);
+
+  if (!recommendations.length) return null;
+  return (
+    <section className="product-section product-recommendations" aria-labelledby="recommended-title">
+      <h2 id="recommended-title">También te puede interesar</h2>
+      <ul>
+        {recommendations.map((product) => <li key={product.id}><ProductCard producto={product} variant="catalog" /></li>)}
+      </ul>
+      <p>Precios de referencia · Confirma antes de comprar.</p>
+    </section>
+  );
+}

@@ -1,9 +1,13 @@
 // src/components/Header.test.tsx
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import Header, { DEFAULT_HEADER_ADDRESS } from './Header';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
+import Header from './Header';
+import { DEFAULT_STORE_ADDRESS } from '../data/store-location';
 import { ThemeModeProvider } from '../contexts/ThemeModeContext';
+import { THEME_PREFERENCE_KEY } from '../contexts/theme-mode-context';
+import { CartProvider } from '../contexts/CartContext';
+import { WhatsappNumberContext } from '../contexts/whatsapp-number-context';
 import type { UseConfigReturn } from '../hooks/useConfig';
 import type { StoreConfig } from '../types';
 
@@ -13,11 +17,28 @@ vi.mock('../hooks/useConfig', () => ({
   useConfig: () => mockUseConfig(),
 }));
 
-const renderHeader = (initialEntries = ['/']) => {
+function HistoryControls() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid="location">{pathname}{search}</output>
+      <button onClick={() => navigate(-1)}>Atrás</button>
+      <button onClick={() => navigate(1)}>Adelante</button>
+    </>
+  );
+}
+
+const renderHeader = (initialEntries = ['/'], cartEnabled = false) => {
   return render(
     <MemoryRouter initialEntries={initialEntries}>
       <ThemeModeProvider>
-        <Header />
+        <WhatsappNumberContext.Provider value="573247349128">
+          <CartProvider>
+            <Header cartEnabled={cartEnabled} />
+            <HistoryControls />
+          </CartProvider>
+        </WhatsappNumberContext.Provider>
       </ThemeModeProvider>
     </MemoryRouter>
   );
@@ -44,7 +65,7 @@ describe('Header Component & Top Trust Bar', () => {
     renderHeader();
 
     // Verify default address is rendered in trust bar
-    const addressElements = screen.getAllByText(DEFAULT_HEADER_ADDRESS);
+    const addressElements = screen.getAllByText(DEFAULT_STORE_ADDRESS);
     expect(addressElements.length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/Envíos seguros a todo el/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Putumayo').length).toBeGreaterThanOrEqual(1);
@@ -122,41 +143,87 @@ describe('Header Component & Top Trust Bar', () => {
 
     renderHeader();
 
-    const toggleBtn = screen.getByRole('button', { name: /Toggle theme/i });
+    const toggleBtn = screen.getByRole('button', { name: 'Cambiar a modo oscuro' });
     expect(toggleBtn).toBeInTheDocument();
 
     fireEvent.click(toggleBtn);
     expect(document.body.classList.contains('dark-mode')).toBe(true);
-    expect(localStorage.getItem('theme')).toBe('dark');
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('dark');
 
     fireEvent.click(toggleBtn);
     expect(document.body.classList.contains('dark-mode')).toBe(false);
-    expect(localStorage.getItem('theme')).toBe('light');
+    expect(localStorage.getItem(THEME_PREFERENCE_KEY)).toBe('light');
   });
 
-  it('toggles mobile menu overlay when mobile menu button is clicked', () => {
+  it('abre el menú móvil y cierra con Escape devolviendo el foco', async () => {
     mockUseConfig.mockReturnValue({
       config: {},
       isLoading: false,
       error: null,
     });
 
-    const { container } = renderHeader();
+    renderHeader();
 
-    const menuToggle = screen.getByRole('button', { name: /Toggle mobile menu/i });
+    const menuToggle = screen.getByRole('button', { name: 'Abrir menú' });
     expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
 
     fireEvent.click(menuToggle);
     expect(menuToggle).toHaveAttribute('aria-expanded', 'true');
-    expect(container.querySelector('.mobile-nav-overlay')).toHaveClass('open');
+    const menu = screen.getByRole('dialog', { name: 'Menú' });
+    expect(menu).toContainElement(document.activeElement as HTMLElement);
+    expect(within(menu).getByRole('link', { name: 'Inicio' })).toHaveAttribute('href', '/');
 
-    // Click link inside mobile nav to close
-    const mobileLinks = screen.getAllByRole('link', { name: /Inicio/i });
-    const mobileNavLink = mobileLinks.find(el => el.classList.contains('mobile-nav-link'));
-    if (mobileNavLink) {
-      fireEvent.click(mobileNavLink);
-      expect(container.querySelector('.mobile-nav-overlay')).not.toHaveClass('open');
-    }
+    fireEvent.keyDown(menu, { key: 'Escape', keyCode: 27 });
+    await waitFor(() => expect(menuToggle).toHaveAttribute('aria-expanded', 'false'));
+    expect(screen.queryByRole('dialog', { name: 'Menú' })).not.toBeInTheDocument();
+    expect(menuToggle).toHaveFocus();
+  });
+
+  it('abre el único carrito desde el menú con el conteo persistido y Atrás cierra el panel', async () => {
+    mockUseConfig.mockReturnValue({ config: {}, isLoading: false, error: null });
+    localStorage.setItem('gio-tech-cart', JSON.stringify([{
+      itemId: 'p1-contado', productId: 'p1', nombre: 'Teléfono', imagen: '',
+      cantidad: 2, cotizacionType: 'contado', contado: 900000, cuotas6: 0, cuotas8: 0,
+    }]));
+    renderHeader(['/catalogo?marca=Apple'], true);
+
+    const menuToggle = screen.getByRole('button', { name: 'Abrir menú' });
+    const desktopCart = screen.getByRole('button', { name: 'Carrito (2 productos)' });
+    expect(desktopCart).toHaveClass('d-none', 'd-lg-inline-flex');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(menuToggle);
+    const menu = screen.getByRole('dialog', { name: 'Menú' });
+    fireEvent.click(within(menu).getByRole('button', { name: 'Carrito (2 productos)' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Menú' })).not.toBeInTheDocument();
+    const cart = screen.getByRole('dialog', { name: 'Tu carrito (2)' });
+    expect(within(cart).getByText('Teléfono')).toBeInTheDocument();
+    fireEvent.click(within(cart).getByRole('button', { name: 'Aumentar cantidad' }));
+    expect(screen.getByRole('dialog', { name: 'Tu carrito (3)' })).toBeInTheDocument();
+    expect(desktopCart).toHaveAccessibleName('Carrito (3 productos)');
+
+    fireEvent.click(screen.getByText('Atrás', { selector: 'button' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByTestId('location')).toHaveTextContent('/catalogo?marca=Apple');
+    expect(menuToggle).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adelante' }));
+    expect(screen.getByRole('dialog', { name: 'Tu carrito (3)' })).toBeInTheDocument();
+  });
+
+  it('navega desde el menú en una ruta sin carrito y vuelve sin reabrir el menú', () => {
+    mockUseConfig.mockReturnValue({ config: {}, isLoading: false, error: null });
+    renderHeader(['/servicio-tecnico']);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir menú' }));
+    const menu = screen.getByRole('dialog', { name: 'Menú' });
+    expect(screen.queryByRole('button', { name: /Carrito/ })).not.toBeInTheDocument();
+    fireEvent.click(within(menu).getByRole('link', { name: 'Catálogo' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/catalogo');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/servicio-tecnico');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('renders seasonal trust message when theme is active (e.g. valentine)', () => {

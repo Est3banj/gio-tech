@@ -30,6 +30,7 @@ import {
 import { Product, Asesor, CarouselSlideAdmin, ThemeVars, StoreConfig } from "../types";
 import { extractProductSpecs } from "../utils/specs-parser";
 import { useAuth } from "../hooks/useAuth";
+import { DEFAULT_MAPS_URL, DEFAULT_STORE_QUERY, resolveStoreLocation } from "../data/store-location";
 
 function AdminPanel() {
   const { role } = useAuth();
@@ -79,12 +80,8 @@ function AdminPanel() {
   const [telefonoNegocio, setTelefonoNegocio] = useState<string>("3247349128");
   const [whatsappNegocio, setWhatsappNegocio] = useState<string>("3247349128");
   const [emailNegocio, setEmailNegocio] = useState<string>("contacto@giotech.com");
-  const [direccionNegocio, setDireccionNegocio] = useState<string>(
-    "Cra. 32 #13 36, Puerto Asís, Putumayo"
-  );
-  const [mapsUrlNegocio, setMapsUrlNegocio] = useState<string>(
-    "https://maps.google.com/?q=Cra.+32+%2313-36,+Puerto+As%C3%ADs,+Putumayo"
-  );
+  const [direccionNegocio, setDireccionNegocio] = useState(DEFAULT_STORE_QUERY);
+  const [mapsUrlNegocio, setMapsUrlNegocio] = useState(DEFAULT_MAPS_URL);
   const [horariosNegocio, setHorariosNegocio] = useState<string>(
     "Lunes a Sábado: 8:00 AM - 7:00 PM"
   );
@@ -160,8 +157,9 @@ function AdminPanel() {
         if (data.telefono) setTelefonoNegocio(data.telefono);
         if (data.whatsappNumber) setWhatsappNegocio(data.whatsappNumber);
         if (data.email) setEmailNegocio(data.email);
-        if (data.direccion) setDireccionNegocio(data.direccion);
-        if (data.mapsUrl) setMapsUrlNegocio(data.mapsUrl);
+        const location = resolveStoreLocation(data);
+        setDireccionNegocio(location.label);
+        setMapsUrlNegocio(location.mapsUrl);
         if (data.horarios) setHorariosNegocio(data.horarios);
         if (data.logo) setPreviewLogo(data.logo);
 

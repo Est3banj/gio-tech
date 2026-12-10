@@ -2,10 +2,8 @@ import { formatPrice } from "../../utils/formatters";
 import {
   calcularCuotaInicial,
   debeMostrarNuevoBadge,
-  debeMostrarPrecioPromo,
   debeMostrarPromoBadge,
-  esVentanaPromo,
-  hasValidPromoPrice,
+  getProductCashPricing,
   resolveBadgeBg,
   resolveHighlightColor,
 } from "../../utils/promo";
@@ -50,7 +48,6 @@ export function useProductPricing(producto: Product | null): DerivadosPricing {
     cuotas6,
     cuotas8,
     imagen,
-    promoPrice,
     promoBadgeBg,
     promoBadgeText,
     promoHighlight,
@@ -62,21 +59,13 @@ export function useProductPricing(producto: Product | null): DerivadosPricing {
     cuotas12,
   } = producto || {};
 
-  const productAny = producto as unknown as Record<string, unknown>;
-  const promoStart = productAny?.promoStart;
-  const promoEnd = productAny?.promoEnd;
-
-  const effectivePromoActive = producto?.promo;
-
-  const inWindow = esVentanaPromo(promoStart, promoEnd, Date.now());
-  const promoPriceValido = hasValidPromoPrice(promoPrice, contado);
-
-  const showPromoPrice = debeMostrarPrecioPromo(promoPriceValido, inWindow, effectivePromoActive);
-  const showPromoBadge = debeMostrarPromoBadge(badgeMode, effectivePromoActive, inWindow);
+  const { regular, promo, inWindow } = getProductCashPricing(producto);
+  const showPromoPrice = promo !== null;
+  const showPromoBadge = debeMostrarPromoBadge(badgeMode, producto?.promo, inWindow);
   const showNuevoBadge = debeMostrarNuevoBadge(badgeMode, nuevo);
 
-  const priceRegularStr = formatPrice(contado);
-  const pricePromoStr = formatPrice(promoPrice);
+  const priceRegularStr = formatPrice(regular);
+  const pricePromoStr = formatPrice(promo);
 
   const badgeBg = resolveBadgeBg(promoBadgeBg);
   const highlightColor = resolveHighlightColor(promoHighlight);
@@ -84,7 +73,7 @@ export function useProductPricing(producto: Product | null): DerivadosPricing {
   const cuotaInicial = calcularCuotaInicial(producto?.cuotaInicial);
   const cuotaInicialStr = cuotaInicial > 0 ? formatPrice(cuotaInicial) : '';
 
-  const precioParaFinancieras = showPromoPrice && promoPrice ? promoPrice : (contado ?? producto?.precio);
+  const precioParaFinancieras = promo ?? contado ?? producto?.precio;
   const productType = getProductType(producto?.marca, producto?.nombre, producto?.categoria);
   const financierasDisponibles = getFinancierasForProduct(
     producto?.marca,

@@ -1,0 +1,449 @@
+.home-page {
+  --home-financing-bg: #f7f2ed;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  overflow-wrap: anywhere;
+}
+
+.dark-mode .home-page {
+  --home-financing-bg: #372d28;
+}
+
+.home-page .home-container {
+  width: min(100% - 2rem, 75rem);
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+.home-page p,
+.home-page address {
+  margin-bottom: var(--space-2);
+  color: var(--text-secondary);
+}
+
+.home-page h1,
+.home-page h2,
+.home-page h3 {
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+.home-page h2 {
+  font-size: clamp(1.5rem, 1.3rem + .7vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.home-page .editorial-hero {
+  /* Espacio para la navegación fija y la franja de confianza compartidas. */
+  padding: calc(108px + env(safe-area-inset-top, 0px)) 0 var(--space-4);
+  background: transparent;
+  text-align: left;
+}
+
+.home-hero-layout,
+.home-feature,
+.home-financing {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.home-hero-copy h1 {
+  max-width: 20ch;
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.6875rem, 1.3rem + 1.8vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -.028em;
+  line-height: 1.12;
+  text-wrap: initial;
+}
+
+.home-hero-copy p {
+  max-width: 43ch;
+  margin-bottom: var(--space-3);
+}
+
+.home-button,
+.home-text-link,
+.home-brands a {
+  display: inline-flex;
+  min-height: 44px;
+  max-width: 100%;
+  align-items: center;
+  touch-action: manipulation;
+}
+
+.home-button {
+  min-height: 48px;
+  justify-content: center;
+  padding: .75rem 1.25rem;
+  border-radius: 6px;
+  background: var(--color-brand-primary);
+  color: #fff;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+.home-hero-copy .home-button {
+  min-width: 10rem;
+}
+
+.home-button:active {
+  background: var(--color-brand-primary-dark);
+  color: #fff;
+}
+
+.home-page :is(a, summary, input, button):focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+.home-text-link,
+.home-review a {
+  color: var(--text-primary);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.home-photo {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  place-items: center;
+}
+
+.home-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.home-hero-photo,
+.home-feature-photo,
+.home-financing-photo {
+  height: clamp(10.5rem, 27vw, 20.625rem);
+}
+
+.home-featured {
+  border-top: 1px solid var(--border-color);
+}
+
+.home-featured-header {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-4) var(--space-2);
+}
+
+.home-featured-header :is(h2, p) {
+  margin: 0;
+}
+
+.home-featured-header p,
+.home-financing-copy p + p {
+  font-size: .875rem;
+}
+
+.home-search .search-autocomplete .form-control {
+  min-height: 48px;
+  border-color: var(--border-input);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.home-search input::placeholder {
+  color: var(--text-secondary);
+  opacity: 1;
+}
+
+.home-feature {
+  padding-block: var(--space-4);
+}
+
+.home-feature + .home-feature {
+  border-top: 1px solid var(--border-color);
+}
+
+.home-feature-copy h3 {
+  margin: 0 0 var(--space-3);
+  font-size: clamp(1.375rem, 1.2rem + .65vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.home-feature-copy p,
+.home-specs {
+  max-width: 52ch;
+  font-size: .875rem;
+}
+
+.home-specs {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+  padding: 0;
+  color: var(--text-secondary);
+  list-style: none;
+}
+
+.home-feature-copy .home-price {
+  color: var(--text-primary);
+  font-size: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-price del {
+  display: block;
+  color: var(--text-secondary);
+  font-size: .875rem;
+}
+
+.home-price del + strong,
+.home-product-link {
+  color: var(--text-link);
+}
+
+.home-featured-status {
+  padding: var(--space-4) 0;
+}
+
+.home-brands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--border-color);
+}
+
+.home-brands h3,
+.home-trust h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.home-brands ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-brands a {
+  gap: var(--space-2);
+  color: var(--text-primary);
+  font-size: .875rem;
+  text-decoration: none;
+}
+
+.home-brands :is(img, svg) {
+  width: 1.25rem;
+  height: 1.25rem;
+  object-fit: contain;
+}
+
+.home-local {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-4) var(--space-12);
+}
+
+.home-trust,
+.home-financing {
+  padding: clamp(1rem, 3vw, 2.5rem);
+  border-radius: var(--radius-card);
+}
+
+.home-trust {
+  background: var(--bg-primary);
+}
+
+.home-trust > h2 {
+  margin: 0 0 var(--space-4);
+}
+
+.home-trust > h2::before {
+  display: block;
+  width: 2rem;
+  height: 2px;
+  margin-bottom: var(--space-3);
+  background: var(--color-brand-primary);
+  content: "";
+}
+
+.home-trust-layout {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-areas: "location" "reviews" "guarantee";
+}
+
+.home-trust h3 {
+  margin-bottom: var(--space-2);
+}
+
+.home-trust :is(address, p, figcaption) {
+  font-size: .875rem;
+}
+
+.home-location {
+  grid-area: location;
+}
+
+.home-reviews {
+  grid-area: reviews;
+}
+
+.home-guarantee {
+  grid-area: guarantee;
+}
+
+.home-reviews,
+.home-guarantee {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-color);
+}
+
+.home-service-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+}
+
+.home-review {
+  margin: 0 0 var(--space-2);
+}
+
+.home-review blockquote {
+  margin: var(--space-3) 0;
+}
+
+.home-review blockquote p {
+  color: var(--text-primary);
+  font-size: clamp(1.25rem, 1.15rem + .45vw, 1.5625rem);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.home-more-reviews summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: var(--space-2);
+  cursor: pointer;
+  font-size: .875rem;
+  font-weight: 600;
+  text-underline-offset: .18em;
+}
+
+.home-financing {
+  align-items: center;
+  background: var(--home-financing-bg);
+}
+
+.home-financing-copy h2 {
+  max-width: 24ch;
+  margin-bottom: var(--space-3);
+  font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.3125rem);
+}
+
+.home-financing-copy p {
+  max-width: 65ch;
+  margin-bottom: var(--space-3);
+}
+
+.home-financing .home-button {
+  font-size: .875rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home-button:hover {
+    background: var(--color-brand-primary-dark);
+    color: #fff;
+  }
+
+  .home-page :is(.home-text-link, .home-review a):hover {
+    color: var(--text-link);
+    text-decoration-thickness: 2px;
+  }
+
+  .home-page :is(.home-brands a, summary):hover {
+    text-decoration: underline;
+  }
+}
+
+@media (min-width: 768px) {
+  .home-page .home-container {
+    width: min(100% - 3rem, 75rem);
+  }
+
+  .home-page .editorial-hero {
+    padding: calc(142px + env(safe-area-inset-top, 0px)) 0 var(--space-12);
+  }
+
+  .home-hero-layout,
+  .home-feature,
+  .home-financing-with-photo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-8);
+  }
+
+  .home-hero-copy .home-button {
+    min-width: 12.375rem;
+  }
+
+  .home-featured-header {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 27.75rem);
+    padding-top: var(--space-6);
+  }
+
+  .home-search {
+    grid-area: 1 / 2 / span 2 / 3;
+  }
+
+  .home-feature {
+    padding-block: var(--space-6);
+  }
+
+  .home-feature:nth-of-type(even) .home-feature-photo {
+    grid-area: 1 / 2;
+  }
+
+  .home-feature-copy {
+    padding-inline: clamp(1rem, 2vw, 3rem);
+  }
+
+  .home-local {
+    gap: var(--space-8);
+    padding-block: var(--space-8) var(--space-16);
+  }
+
+  .home-trust > h2 {
+    margin-bottom: var(--space-6);
+  }
+
+  .home-trust-layout {
+    grid-template:
+      "location reviews" auto
+      "guarantee reviews" 1fr
+      / minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-3) var(--space-8);
+  }
+
+  .home-reviews {
+    padding: 0 0 0 var(--space-8);
+    border-top: 0;
+    border-left: 1px solid var(--border-color);
+  }
+}

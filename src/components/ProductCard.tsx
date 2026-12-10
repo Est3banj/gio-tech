@@ -10,26 +10,33 @@ import type { Product } from "../types";
 interface ProductCardProps {
   producto: Product;
   isPopular?: boolean;
+  variant?: "catalog";
 }
 
-const ProductCard: FC<ProductCardProps> = ({ producto, isPopular = false }) => {
+const ProductCard: FC<ProductCardProps> = ({ producto, isPopular = false, variant }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const to = `/producto/${producto.id}`;
+  const state = { from: `${location.pathname}${location.search}` };
 
   // La card solo navega al detalle (sin recordProductView: la vista la registra
   // el mount de ProductPage — 1 write por vista, D7).
   // state.from deja el origen real (p.ej. /catalogo?marca=samsung) para que
   // "Volver al catálogo" del detalle use navigate(-1) y el browser restaure
   // scroll + filtros en vez de empujar /catalogo limpio.
-  const abrir = () => {
-    navigate(`/producto/${producto.id}`, {
-      state: { from: `${location.pathname}${location.search}` },
-    });
-  };
+  const abrir = () => navigate(to, { state });
 
   const der = useProductPricing(producto);
 
-  return <ProductCardView producto={producto} isPopular={isPopular} der={der} onVerDetalles={abrir} />;
+  return (
+    <ProductCardView
+      producto={producto}
+      isPopular={isPopular}
+      der={der}
+      onVerDetalles={abrir}
+      catalogLink={variant === "catalog" ? { to, state } : undefined}
+    />
+  );
 };
 
 export default ProductCard;

@@ -2,6 +2,7 @@ import { useState, useEffect, ChangeEvent, FormEvent } from "react";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { updateConfig } from "../services/config.service";
 import { ThemeVars } from "../types";
+import { DEFAULT_MAPS_URL, DEFAULT_STORE_QUERY } from "../data/store-location";
 
 export interface AdminBusinessConfigProps {
   nombreNegocio: string;
@@ -101,9 +102,9 @@ function AdminBusinessConfig({
   setWhatsappNegocio,
   emailNegocio = "contacto@giotech.com",
   setEmailNegocio,
-  direccionNegocio = "Cra. 32 #13 36, Puerto Asís, Putumayo",
+  direccionNegocio = DEFAULT_STORE_QUERY,
   setDireccionNegocio,
-  mapsUrlNegocio = "https://maps.google.com/?q=Cra.+32+%2313-36,+Puerto+As%C3%ADs,+Putumayo",
+  mapsUrlNegocio = DEFAULT_MAPS_URL,
   setMapsUrlNegocio,
   horariosNegocio = "Lunes a Sábado: 8:00 AM - 7:00 PM",
   setHorariosNegocio,
@@ -446,7 +447,7 @@ function AdminBusinessConfig({
                     id="direccion-sede-input"
                     type="text"
                     className="form-control"
-                    placeholder="Cra. 32 #13 36, Puerto Asís, Putumayo"
+                    placeholder={DEFAULT_STORE_QUERY}
                     value={localDir}
                     onChange={(e) => updateDir(e.target.value)}
                   />
@@ -486,7 +487,7 @@ function AdminBusinessConfig({
                     id="maps-url-input"
                     type="url"
                     className="form-control"
-                    placeholder="https://maps.google.com/..."
+                    placeholder={DEFAULT_MAPS_URL}
                     value={localMaps}
                     onChange={(e) => updateMaps(e.target.value)}
                   />
