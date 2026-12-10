@@ -3,7 +3,7 @@ import type React from "react";
 import type { DerivadosPricing } from "./useProductPricing";
 
 interface PriceDisplayProps {
-  variant: 'card' | 'modal' | 'page';
+  variant: 'catalog' | 'card' | 'modal' | 'page';
   der: DerivadosPricing;
 }
 
@@ -16,6 +16,21 @@ const PriceDisplay: React.FC<PriceDisplayProps> = ({ variant, der }) => {
     promoBadgeBg,
     badgeBg,
   } = der;
+
+  const cashValues = showPromoPrice ? (
+    <>
+      <del className="product-card-old-price">{priceRegularStr}</del>
+      <span className="product-card-price product-card-price-promo">{pricePromoStr}</span>
+    </>
+  ) : <span className="product-card-price">{priceRegularStr}</span>;
+
+  if (variant === 'catalog') {
+    return (
+      <div className="catalog-card-price">
+        {priceRegularStr === '—' ? <span>Consultar precio</span> : cashValues}
+      </div>
+    );
+  }
 
   if (variant === 'card') {
     const hasFixedCuota = der.mostrarPlanCuotas;
@@ -37,18 +52,7 @@ const PriceDisplay: React.FC<PriceDisplayProps> = ({ variant, der }) => {
               <i className="bi bi-cash-stack me-1"></i> Contado
             </span>
             <div className="pricing-tier-values">
-              {showPromoPrice ? (
-                <>
-                  <del className="product-card-old-price">{priceRegularStr}</del>
-                  <span className="product-card-price product-card-price-promo">
-                    {pricePromoStr}
-                  </span>
-                </>
-              ) : (
-                <span className="product-card-price">
-                  {priceRegularStr}
-                </span>
-              )}
+              {cashValues}
             </div>
           </div>
 

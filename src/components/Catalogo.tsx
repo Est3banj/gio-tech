@@ -1,23 +1,16 @@
-import React, { useState, useMemo, useEffect } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { useLayoutEffect, useMemo, useRef, type MouseEvent } from "react";
+import { Navigate, useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 import Fuse from "fuse.js";
-import { useProducts } from "../hooks/useProducts";
-import { normalizeText } from "../utils/formatters";
+import { reloadProducts, useProducts } from "../hooks/useProducts";
+import { formatNumber, normalizeText } from "../utils/formatters";
 import { getProductIdFromSearchParams } from "../utils/deep-link";
+import { getProductCashPricing } from "../utils/promo";
 import ProductCard from "./ProductCard";
-import Reveal from "./Reveal";
-import { Row, Col, Form, Spinner } from 'react-bootstrap';
-import BannerSlider from "./BannerSlider";
-import GeminiChat, { CHAT_ENABLED } from "./GeminiChat";
 import type { Product } from "../types";
+import "./catalogo.css";
 
-interface RangoPrecio {
-  value: string;
-  label: string;
-}
-
-const rangosPrecio: RangoPrecio[] = [
-  { value: "", label: "Todos los precios" },
+const rangosPrecio = [
+  { value: "", label: "Precio" },
   { value: "0-500000", label: "Hasta $500.000" },
   { value: "500000-1000000", label: "$500.000 - $1.000.000" },
   { value: "1000000-2000000", label: "$1.000.000 - $2.000.000" },
@@ -25,494 +18,252 @@ const rangosPrecio: RangoPrecio[] = [
   { value: "4000000-999999999", label: "Más de $4.000.000" },
 ];
 
-const KNOWN_BRAND_MAP: Record<string, { canonical: string; aliases: string[] }> = {
-  apple: { canonical: 'Apple', aliases: ['apple', 'iphone', 'ipad', 'macbook', 'airpods'] },
-  samsung: { canonical: 'Samsung', aliases: ['samsung', 'galaxy'] },
-  xiaomi: { canonical: 'Xiaomi', aliases: ['xiaomi', 'redmi', 'poco', 'mi'] },
-  redmi: { canonical: 'Redmi', aliases: ['redmi'] },
-  poco: { canonical: 'Poco', aliases: ['poco'] },
-  motorola: { canonical: 'Motorola', aliases: ['motorola', 'moto'] },
-  tecno: { canonical: 'Tecno', aliases: ['tecno', 'spark', 'camon', 'pova'] },
-  infinix: { canonical: 'Infinix', aliases: ['infinix', 'hot', 'zero', 'smart', 'note'] },
-  honor: { canonical: 'Honor', aliases: ['honor'] },
-  huawei: { canonical: 'Huawei', aliases: ['huawei'] },
-  realme: { canonical: 'Realme', aliases: ['realme'] },
-  oppo: { canonical: 'Oppo', aliases: ['oppo'] },
-  vivo: { canonical: 'Vivo', aliases: ['vivo'] },
-  zte: { canonical: 'ZTE', aliases: ['zte', 'blade'] },
-  google: { canonical: 'Google', aliases: ['google', 'pixel'] },
-};
+const ordenes = [
+  { value: "default", label: "Destacados" },
+  { value: "price_asc", label: "Menor precio" },
+  { value: "price_desc", label: "Mayor precio" },
+  { value: "name_asc", label: "Nombre: A - Z" },
+  { value: "name_desc", label: "Nombre: Z - A" },
+];
 
-export function getProductBrand(p: Product): string {
-  const rawMarca = p.marca?.trim();
-  if (rawMarca) {
-    const lower = rawMarca.toLowerCase();
-    if (KNOWN_BRAND_MAP[lower]) {
-      return KNOWN_BRAND_MAP[lower].canonical;
-    }
-    return rawMarca.charAt(0).toUpperCase() + rawMarca.slice(1);
+const KNOWN_BRAND_MAP = new Map(Object.entries({
+  apple: { canonical: "Apple", aliases: ["apple", "iphone", "ipad", "macbook", "airpods"] },
+  samsung: { canonical: "Samsung", aliases: ["samsung", "galaxy"] },
+  xiaomi: { canonical: "Xiaomi", aliases: ["xiaomi", "redmi", "poco", "mi"] },
+  redmi: { canonical: "Redmi", aliases: ["redmi"] },
+  poco: { canonical: "Poco", aliases: ["poco"] },
+  motorola: { canonical: "Motorola", aliases: ["motorola", "moto"] },
+  tecno: { canonical: "Tecno", aliases: ["tecno", "spark", "camon", "pova"] },
+  infinix: { canonical: "Infinix", aliases: ["infinix", "hot", "note"] },
+  honor: { canonical: "Honor", aliases: ["honor"] },
+  huawei: { canonical: "Huawei", aliases: ["huawei"] },
+  realme: { canonical: "Realme", aliases: ["realme"] },
+  oppo: { canonical: "Oppo", aliases: ["oppo"] },
+  vivo: { canonical: "Vivo", aliases: ["vivo"] },
+  zte: { canonical: "ZTE", aliases: ["zte", "blade"] },
+  google: { canonical: "Google", aliases: ["google", "pixel"] },
+}));
+
+const containsBrand = (text: string, brand: string) => ` ${text.replace(/\s+/g, " ")} `.includes(` ${brand} `);
+
+export function getProductBrand(product: Product): string {
+  const brand = product.marca?.trim();
+  if (brand) {
+    return KNOWN_BRAND_MAP.get(brand.toLowerCase())?.canonical ?? `${brand.charAt(0).toUpperCase()}${brand.slice(1)}`;
   }
 
-  // Si no tiene marca explícita, inferir desde el nombre
-  const nombreNorm = normalizeText(p.nombre || '');
-  for (const [, info] of Object.entries(KNOWN_BRAND_MAP)) {
-    for (const alias of info.aliases) {
-      const pattern = new RegExp(`(^|\\s)${alias}(\\s|$)`, 'i');
-      if (pattern.test(nombreNorm)) {
-        return info.canonical;
-      }
-    }
+  const name = normalizeText(product.nombre);
+  for (const { canonical, aliases } of KNOWN_BRAND_MAP.values()) {
+    if (aliases.some((alias) => containsBrand(name, alias))) return canonical;
   }
-
-  return '';
+  return "";
 }
 
-const Catalogo: React.FC = () => {
-  const { products: productos, isLoading } = useProducts();
+function matchesBrand(product: Product, brand: string) {
+  if (!brand) return true;
+  const name = normalizeText(product.nombre);
+  return normalizeText(getProductBrand(product)) === brand
+    || normalizeText(product.marca ?? "") === brand
+    || containsBrand(name, brand)
+    || containsBrand(normalizeText(product.descripcion ?? ""), brand)
+    || Boolean(KNOWN_BRAND_MAP.get(brand)?.aliases.some((alias) => name === alias || name.startsWith(`${alias} `)));
+}
+
+type CatalogParam = "buscar" | "marca" | "precio" | "orden";
+
+// Solo se guarda la entrada que abrió la ficha; el resto usa la restauración nativa.
+let detailOrigin: { key: string; top: number } | undefined;
+
+export default function Catalogo() {
+  const { products, isLoading, error } = useProducts();
+  const { key } = useLocation();
+  const navigationType = useNavigationType();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [busqueda, setBusqueda] = useState(searchParams.get("buscar") || "");
-  const [filtroMarca, setFiltroMarca] = useState(searchParams.get("marca") || "");
-  const [filtroPrecio, setFiltroPrecio] = useState(searchParams.get("precio") || "");
-  const [ordenamiento, setOrdenamiento] = useState(searchParams.get("orden") || "default");
-  const [showGeminiChat, setShowGeminiChat] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const busqueda = searchParams.get("buscar") ?? "";
+  const filtroMarca = searchParams.get("marca")?.trim() ?? "";
+  const rawRange = searchParams.get("precio") ?? "";
+  const [min, max] = rawRange.split("-").map(Number);
+  const filtroPrecio = /^\d+-\d+$/.test(rawRange) && Number.isFinite(max) && min <= max ? rawRange : "";
+  const rawOrder = searchParams.get("orden");
+  const orden = ordenes.find(({ value }) => value === rawOrder)?.value ?? "default";
+  const hasActiveFilters = Boolean(busqueda || filtroMarca || filtroPrecio || orden !== "default");
 
-  useEffect(() => {
-    const marcaParam = searchParams.get("marca");
-    if (marcaParam !== null) {
-      setFiltroMarca(marcaParam);
+  useLayoutEffect(() => {
+    if (navigationType !== "POP" || detailOrigin?.key !== key || isLoading || (error && !products.length)) return;
+    window.scrollTo(0, detailOrigin.top);
+    detailOrigin = undefined;
+  }, [key, navigationType, isLoading, error, products.length]);
+
+  const marcas = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const product of products) {
+      const brand = getProductBrand(product);
+      if (brand) counts.set(brand, (counts.get(brand) ?? 0) + 1);
     }
-    const precioParam = searchParams.get("precio");
-    if (precioParam !== null) {
-      setFiltroPrecio(precioParam);
+    return [...counts].sort(([a], [b]) => a.localeCompare(b, "es", { sensitivity: "base" }));
+  }, [products]);
+
+  const brandKey = normalizeText(filtroMarca);
+  const selectedBrand = marcas.find(([brand]) => normalizeText(brand) === brandKey)?.[0] ?? filtroMarca;
+  const fuse = useMemo(() => new Fuse(products, {
+    keys: [
+      { name: "nombre", weight: 0.4 },
+      { name: "marca", weight: 0.3 },
+      { name: "categoria", weight: 0.2 },
+      { name: "descripcion", weight: 0.1 },
+    ],
+    threshold: 0.4,
+    ignoreLocation: true,
+    minMatchCharLength: 1,
+  }), [products]);
+
+  const results = useMemo(() => {
+    const term = busqueda.trim();
+    const matches = term ? fuse.search(term).map(({ item }) => item) : products;
+    const now = Date.now();
+    const items = matches.filter((product) => matchesBrand(product, brandKey)).map((product) => {
+      const { regular, promo } = getProductCashPricing(product, now);
+      return { product, price: promo ?? regular };
+    }).filter(({ price }) => !filtroPrecio || (price !== null && price >= min && price <= max));
+
+    if (orden === "price_asc" || orden === "price_desc") {
+      items.sort((a, b) => {
+        if (a.price === null) return b.price === null ? 0 : 1;
+        if (b.price === null) return -1;
+        return orden === "price_asc" ? a.price - b.price : b.price - a.price;
+      });
+    } else if (orden === "name_asc" || orden === "name_desc") {
+      const direction = orden === "name_asc" ? 1 : -1;
+      items.sort((a, b) => direction * (a.product.nombre || "").localeCompare(b.product.nombre || ""));
     }
-    const ordenParam = searchParams.get("orden");
-    if (ordenParam !== null) {
-      setOrdenamiento(ordenParam);
-    }
-    const buscarParam = searchParams.get("buscar");
-    if (buscarParam !== null) {
-      setBusqueda(buscarParam);
-    }
-  }, [searchParams]);
+    return items;
+  }, [brandKey, busqueda, filtroPrecio, fuse, max, min, orden, products]);
 
-  // Los filtros viven en la URL (replace, sin ensuciar el historial): al
-  // volver de /producto/:id con navigate(-1) el browser restaura la
-  // entrada del catálogo CON sus params, y el estado se rehidrata aquí.
-  const sincronizarFiltrosURL = (f: {
-    marca: string;
-    precio: string;
-    orden: string;
-    buscar: string;
-  }) => {
-    const params = new URLSearchParams();
-    if (f.marca) params.set("marca", f.marca);
-    if (f.precio) params.set("precio", f.precio);
-    if (f.orden && f.orden !== "default") params.set("orden", f.orden);
-    if (f.buscar) params.set("buscar", f.buscar);
-    setSearchParams(params, { replace: true });
-  };
-
-  // Deep links legacy (?producto=ID o ?id=ID): el helper centraliza
-  // decode/trim/try-catch; el redirect se hace con <Navigate> después de
-  // TODOS los hooks y antes del JSX (sin flash del catálogo, sin modal).
-  const targetProductId = getProductIdFromSearchParams(searchParams);
-
-  // Marcas extraídas dinámicamente de los productos con conteo y normalización
-  const marcasConConteo = useMemo(() => {
-    const counts: Record<string, number> = {};
-    productos.forEach((p) => {
-      const m = getProductBrand(p);
-      if (m) {
-        counts[m] = (counts[m] || 0) + 1;
+  function changeFilters(changes: Partial<Record<CatalogParam, string>>) {
+    setSearchParams((current) => {
+      // Conserva parámetros ajenos al catálogo, por ejemplo el asesor.
+      const next = new URLSearchParams(current);
+      for (const [key, value] of Object.entries(changes)) {
+        if (!value || (key === "orden" && value === "default")) next.delete(key);
+        else next.set(key, value);
       }
-    });
-    return Object.entries(counts)
-      .map(([marca, count]) => ({ marca, count }))
-      .sort((a, b) => a.marca.localeCompare(b.marca, undefined, { sensitivity: 'base' }));
-  }, [productos]);  // Instancia de Fuse.js para búsqueda difusa inteligente con ponderaciones clave
-  const fuse = useMemo(() => {
-    return new Fuse(productos, {
-      keys: [
-        { name: 'nombre', weight: 0.4 },
-        { name: 'marca', weight: 0.3 },
-        { name: 'categoria', weight: 0.2 },
-        { name: 'descripcion', weight: 0.1 },
-      ],
-      threshold: 0.4,
-      ignoreLocation: true,
-      minMatchCharLength: 1,
-    });
-  }, [productos]);
-
-  // Pipeline de filtrado combinando Fuse.js, marca y rango de precio
-  const productosFiltrados = useMemo(() => {
-    let baseList: Product[];
-    const queryTerm = busqueda.trim();
-
-    if (queryTerm) {
-      baseList = fuse.search(queryTerm).map((result) => result.item);
-    } else {
-      baseList = productos;
-    }
-
-    return baseList.filter((producto) => {
-      let coincideMarca = true;
-      if (filtroMarca) {
-        const marcaFiltrada = normalizeText(filtroMarca);
-        const prodBrand = normalizeText(getProductBrand(producto));
-        const rawBrand = producto.marca ? normalizeText(producto.marca) : "";
-        const prodName = normalizeText(producto.nombre || "");
-        const prodDesc = normalizeText(producto.descripcion || "");
-
-        // Coincidencia por PALABRA COMPLETA — un includes() suelto hacía que
-        // 'mi' o 'poco' (aliases de Xiaomi) matchearan media descripción y
-        // ?marca=Xiaomi devolviera Samsung/Apple/UGREEN.
-        const wordMatch = (text: string, term: string) =>
-          new RegExp(`(^|\\s)${term}(\\s|$)`, "i").test(text);
-
-        // Aliases (redmi, spark, galaxy...) solo al INICIO del nombre: 'note'
-        // o 'smart' a mitad de frase no identifican la marca (ej. "Redmi Note"
-        // o "Smart TV" no son Infinix).
-        const aliasMatch = KNOWN_BRAND_MAP[marcaFiltrada]?.aliases.some((alias) =>
-          new RegExp(`^${alias}(\\s|$)`, "i").test(prodName)
-        );
-
-        coincideMarca =
-          prodBrand === marcaFiltrada ||
-          rawBrand === marcaFiltrada ||
-          wordMatch(prodName, marcaFiltrada) ||
-          wordMatch(prodDesc, marcaFiltrada) ||
-          Boolean(aliasMatch);
-      }
-
-      let coincidePrecio = true;
-      if (filtroPrecio) {
-        const [min, max] = filtroPrecio.split('-').map(Number);
-        const precio = parseFloat(String(producto.contado ?? producto.precio ?? 0)) || 0;
-        coincidePrecio = precio >= min && precio <= max;
-      }
-
-      return coincideMarca && coincidePrecio;
-    });
-  }, [busqueda, fuse, productos, filtroMarca, filtroPrecio]);
-
-  // Ordenamiento reactivo
-  const productosOrdenados = useMemo(() => {
-    return [...productosFiltrados].sort((a, b) => {
-      const priceA = parseFloat(String(a.contado ?? a.precio ?? 0)) || 0;
-      const priceB = parseFloat(String(b.contado ?? b.precio ?? 0)) || 0;
-      if (ordenamiento === "price_asc") {
-        return priceA - priceB;
-      }
-      if (ordenamiento === "price_desc") {
-        return priceB - priceA;
-      }
-      if (ordenamiento === "name_asc") {
-        return (a.nombre || '').localeCompare(b.nombre || '');
-      }
-      if (ordenamiento === "name_desc") {
-        return (b.nombre || '').localeCompare(a.nombre || '');
-      }
-      return 0;
-    });
-  }, [productosFiltrados, ordenamiento]);
-
-  const hasActiveFilters = Boolean(busqueda || filtroMarca || filtroPrecio || ordenamiento !== 'default');
-
-  const handleResetFilters = () => {
-    setBusqueda("");
-    setFiltroMarca("");
-    setFiltroPrecio("");
-    setOrdenamiento("default");
-    sincronizarFiltrosURL({ marca: "", precio: "", orden: "default", buscar: "" });
-  };
-
-  const cambiarFiltro = (cambios: {
-    marca?: string;
-    precio?: string;
-    orden?: string;
-    buscar?: string;
-  }) => {
-    const siguiente = {
-      marca: cambios.marca ?? filtroMarca,
-      precio: cambios.precio ?? filtroPrecio,
-      orden: cambios.orden ?? ordenamiento,
-      buscar: cambios.buscar ?? busqueda,
-    };
-    if (cambios.marca !== undefined) setFiltroMarca(cambios.marca);
-    if (cambios.precio !== undefined) setFiltroPrecio(cambios.precio);
-    if (cambios.orden !== undefined) setOrdenamiento(cambios.orden);
-    if (cambios.buscar !== undefined) setBusqueda(cambios.buscar);
-    sincronizarFiltrosURL(siguiente);
-  };
-
-  // Redirect post-hooks: conserva el ID exacto y descarta los demás query
-  // params (?marca, etc.). Ocurre aunque el producto no exista (el detalle
-  // ya maneja el 404) y sin importar si está fuera del filtro activo.
-  if (targetProductId) {
-    return <Navigate to={`/producto/${targetProductId}`} replace />;
+      return next;
+    }, { replace: true });
   }
 
+  const resetFilters = () => {
+    changeFilters({ buscar: "", marca: "", precio: "", orden: "" });
+    searchInput.current?.focus({ preventScroll: true });
+  };
+
+  function rememberDetailOrigin(event: MouseEvent) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (event.target instanceof Element && event.target.closest(".catalog-card-link")) {
+      detailOrigin = { key, top: window.scrollY };
+    }
+  }
+
+  const targetProductId = getProductIdFromSearchParams(searchParams);
+  if (targetProductId) return <Navigate to={`/producto/${targetProductId}`} replace />;
+
   return (
-    <>
-      <div className="banner-section">
-        <BannerSlider />
-      </div>
-
-      <section className="catalogo-section section-inner py-3 py-md-4">
-        {/* ─── Control Hub Compacto & Unificado ─── */}
-        <div className="catalogo-control-hub mb-4">
-          {/* Fila 1: Título, Badge de Conteo, Microcopy Legal & Buscador */}
-          <div className="catalogo-header-row">
-            <div className="catalogo-title-wrap">
-              <div className="catalogo-title-line">
-                <h1 className="catalogo-title">Catálogo de Dispositivos</h1>
-                <span className="catalogo-count-badge">
-                  {productosOrdenados.length} {productosOrdenados.length === 1 ? 'equipo' : 'equipos'}
-                </span>
-              </div>
-              <span className="catalogo-legal-hint">
-                <i className="bi bi-shield-check text-success"></i>
-                Cuotas estimadas sujetas a validación crediticia
-              </span>
-            </div>
-
-            <div className="catalogo-search-wrap">
-              <div className="search-glass-wrapper">
-                <i className="bi bi-search search-glass-icon" aria-hidden="true"></i>
-                <Form.Control
-                  type="text"
-                  placeholder="Buscar por nombre o descripción..."
-                  value={busqueda}
-                  onChange={(e) => cambiarFiltro({ buscar: e.target.value })}
-                  className="search-glass-input"
-                  aria-label="Buscar dispositivos"
-                />
-                {busqueda && (
-                  <button
-                    type="button"
-                    className="search-glass-clear-btn"
-                    onClick={() => cambiarFiltro({ buscar: "" })}
-                    aria-label="Limpiar búsqueda"
-                  >
-                    <i className="bi bi-x-circle-fill"></i>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Fila 2: Barra de Controles de Refinamiento (3 Dropdowns + Limpiar Filtros) */}
-          <div className="catalogo-filters-bar">
-            <div className="catalogo-dropdowns-group">
-              {/* Dropdown Selector de Marcas */}
-              <div className="filter-select-wrapper">
-                <i className="bi bi-tag filter-select-icon" aria-hidden="true"></i>
-                <Form.Select
-                  value={filtroMarca}
-                  onChange={(e) => cambiarFiltro({ marca: e.target.value })}
-                  size="sm"
-                  aria-label="Filtrar por marca"
-                  className="filter-glass-select"
-                >
-                  <option value="">Todas las marcas ({productos.length})</option>
-                  {marcasConConteo.map(({ marca, count }) => (
-                    <option key={marca} value={marca}>
-                      {marca} ({count})
-                    </option>
-                  ))}
-                </Form.Select>
-              </div>
-
-              {/* Dropdown Rango de Precio */}
-              <div className="filter-select-wrapper">
-                <i className="bi bi-cash-stack filter-select-icon" aria-hidden="true"></i>
-                <Form.Select
-                  value={filtroPrecio}
-                  onChange={(e) => cambiarFiltro({ precio: e.target.value })}
-                  size="sm"
-                  aria-label="Filtrar por rango de precio"
-                  className="filter-glass-select"
-                >
-                  {rangosPrecio.map((rango) => (
-                    <option key={rango.value} value={rango.value}>{rango.label}</option>
-                  ))}
-                </Form.Select>
-              </div>
-
-              {/* Dropdown Ordenamiento */}
-              <div className="filter-select-wrapper">
-                <i className="bi bi-arrow-down-up filter-select-icon" aria-hidden="true"></i>
-                <Form.Select
-                  value={ordenamiento}
-                  onChange={(e) => cambiarFiltro({ orden: e.target.value })}
-                  size="sm"
-                  aria-label="Ordenar productos"
-                  className="filter-glass-select"
-                >
-                  <option value="default">Destacados</option>
-                  <option value="price_asc">Menor precio</option>
-                  <option value="price_desc">Mayor precio</option>
-                  <option value="name_asc">Nombre: A - Z</option>
-                  <option value="name_desc">Nombre: Z - A</option>
-                </Form.Select>
-              </div>
-
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  className="btn-reset-filters-compact"
-                  onClick={handleResetFilters}
-                  title="Limpiar todos los filtros"
-                  aria-label="Limpiar filtros"
-                >
-                  <i className="bi bi-arrow-counterclockwise"></i>
-                  <span className="reset-label">Limpiar filtros</span>
-                </button>
-              )}
-            </div>
+    <section className="catalog-page" aria-labelledby="catalog-title">
+      <link rel="canonical" href="https://giotechshop.online/catalogo" />
+      <div className="catalog-container">
+        <div className="catalog-heading">
+          <h1 id="catalog-title">Catálogo de dispositivos</h1>
+          <div className="catalog-search" role="search" aria-label="Buscar en catálogo">
+            <i className="bi bi-search" aria-hidden="true" />
+            <input
+              ref={searchInput}
+              type="search"
+              enterKeyHint="search"
+              placeholder="Buscar por nombre o descripción..."
+              aria-label="Buscar dispositivos"
+              value={busqueda}
+              onChange={(event) => changeFilters({ buscar: event.target.value })}
+            />
+            {busqueda && (
+              <button
+                className="catalog-clear-search"
+                type="button"
+                aria-label="Limpiar búsqueda"
+                onClick={() => {
+                  changeFilters({ buscar: "" });
+                  searchInput.current?.focus();
+                }}
+              >
+                <i className="bi bi-x-lg" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
 
-        {/* ─── Grid de Productos o Estado Vacío ─── */}
-        {isLoading ? (
-          <div className="d-flex flex-column justify-content-center align-items-center py-5" style={{ minHeight: '300px' }}>
-            <Spinner animation="border" role="status" variant="danger" style={{ width: '3rem', height: '3rem' }}>
-              <span className="visually-hidden">Cargando productos...</span>
-            </Spinner>
-            <p className="mt-3 text-muted fw-semibold">Cargando catálogo de tecnología...</p>
-          </div>
-        ) : productosOrdenados.length === 0 ? (
-          <div className="empty-catalog-state text-center py-5 px-3">
-            <div className="empty-catalog-icon mb-3">
-              <i className="bi bi-search"></i>
+        <div className="catalog-refine" role="group" aria-label="Filtros del catálogo">
+          <div className="catalog-selects">
+            <select aria-label="Filtrar por marca" value={selectedBrand} onChange={(e) => changeFilters({ marca: e.target.value })}>
+              <option value="">Marca</option>
+              {selectedBrand && !marcas.some(([brand]) => brand === selectedBrand) && (
+                <option value={selectedBrand}>{selectedBrand}</option>
+              )}
+              {marcas.map(([brand, count]) => <option key={brand} value={brand}>{brand} ({count})</option>)}
+            </select>
+            <select aria-label="Filtrar por rango de precio" value={filtroPrecio} onChange={(e) => changeFilters({ precio: e.target.value })}>
+              {rangosPrecio.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              {filtroPrecio && !rangosPrecio.some(({ value }) => value === filtroPrecio) && (
+                <option value={filtroPrecio}>${formatNumber(min)} - ${formatNumber(max)}</option>
+              )}
+            </select>
+            <div className="catalog-order">
+              {orden === "default" && <span aria-hidden="true" className="catalog-order-mobile">Ordenar</span>}
+              <select aria-label="Ordenar productos" value={orden} onChange={(e) => changeFilters({ orden: e.target.value })}>
+                {ordenes.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+              </select>
             </div>
-            <h4 className="fw-bold mb-2">No se encontraron productos</h4>
-            <p className="text-muted mb-4" style={{ maxWidth: '480px', margin: '0 auto' }}>
-              Lo sentimos, no se encontraron productos que coincidan con tu búsqueda o filtros. Probá buscando otro término o reiniciando los filtros.
-            </p>
-            <button
-              className="btn btn-primary px-4 py-2"
-              onClick={handleResetFilters}
-            >
-              <i className="bi bi-arrow-counterclockwise me-2"></i> Ver todos los productos
-            </button>
           </div>
-        ) : (
-          <Row className="g-3 g-sm-3 g-md-4 justify-content-start">
-            {productosOrdenados.map((producto, i) => (
-              <Col key={producto.id} xs={12} sm={6} md={6} lg={4} xl={4} xxl={3} className="d-flex">
-                <Reveal delay={(i % 8) * 40} className="w-100">
-                  <ProductCard producto={producto} />
-                </Reveal>
-              </Col>
-            ))}
-          </Row>
-        )}
-
-        {/* ─── Asistente Gemini Chat FAB ─── */}
-        {CHAT_ENABLED && (<>
-          <button
-            type="button"
-            onClick={() => setShowGeminiChat(true)}
-            aria-label="Abrir chat con IA"
-            title="Chatea con nuestro asistente IA"
-            className="gio-chat-fab"
-            style={{
-              position: 'fixed',
-              bottom: '100px',
-              right: '20px',
-              width: '56px',
-              height: '56px',
-              padding: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 1050,
-              background: '#0d6efd',
-              borderRadius: '50%',
-              border: 'none',
-              boxShadow: '0 4px 20px rgba(13,110,253,0.4)',
-              cursor: 'pointer',
-              color: 'white',
-              transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-            }}
-            onMouseEnter={e => {
-              e.currentTarget.style.transform = 'scale(1.08)';
-              e.currentTarget.style.boxShadow = '0 6px 28px rgba(13,110,253,0.5)';
-            }}
-            onMouseLeave={e => {
-              e.currentTarget.style.transform = 'scale(1)';
-              e.currentTarget.style.boxShadow = '0 4px 20px rgba(13,110,253,0.4)';
-            }}
-          >
-            <i className="bi bi-chat-dots-fill" style={{ fontSize: '1.5rem', lineHeight: 1 }} />
-          </button>
-
-          <div
-            onClick={() => setShowGeminiChat(true)}
-            className="gio-chat-tooltip"
-            style={{
-              position: 'fixed',
-              bottom: '117px',
-              right: '90px',
-              background: '#fff',
-              color: '#212529',
-              padding: '8px 16px 8px 14px',
-              borderRadius: '20px',
-              fontSize: '0.85rem',
-              fontWeight: 500,
-              boxShadow: '0 2px 12px rgba(0,0,0,0.1)',
-              cursor: 'pointer',
-              zIndex: 1049,
-              whiteSpace: 'nowrap',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              border: '1px solid #e9ecef',
-              transition: 'opacity 0.3s ease',
-            }}
-          >
-            <i className="bi bi-chat-dots" style={{ color: '#0d6efd', fontSize: '1rem' }} />
-            Te ayudamos a elegir
-          </div>
-
-          <style>{`
-            .gio-chat-fab {
-              animation: gio-fab-pulse 2.5s ease-in-out infinite;
-            }
-            @keyframes gio-fab-pulse {
-              0% { box-shadow: 0 4px 20px rgba(13,110,253,0.4); }
-              50% { box-shadow: 0 4px 28px rgba(13,110,253,0.55); }
-              100% { box-shadow: 0 4px 20px rgba(13,110,253,0.4); }
-            }
-            @media (max-width: 768px) {
-              .gio-chat-tooltip {
-                display: none !important;
-              }
-              .gio-chat-fab {
-                bottom: 85px !important;
-                right: 18px !important;
-                width: 48px !important;
-                height: 48px !important;
-              }
-              .gio-chat-fab i {
-                font-size: 1.25rem !important;
-              }
-            }
-          `}</style>
-
-          {showGeminiChat && (
-            <GeminiChat
-              productos={productos}
-              onClose={() => setShowGeminiChat(false)}
-            />
+          {hasActiveFilters && (
+            <button type="button" className="catalog-text-button" onClick={resetFilters}>Limpiar filtros</button>
           )}
-        </>)}
-      </section>
-    </>
+        </div>
+
+        <div className="catalog-results" aria-busy={isLoading}>
+          <p className="catalog-count" role="status">
+            {!isLoading && (!error || products.length > 0) && `${results.length} ${results.length === 1 ? "equipo" : "equipos"}`}
+          </p>
+          {!isLoading && results.length > 0 && (
+            <p className="catalog-price-note">Precios de contado de referencia (COP).</p>
+          )}
+          <div className="catalog-items">
+            {error && (
+              <div className="catalog-state" role="alert">
+                <h2>{products.length ? "No pudimos actualizar el catálogo" : "No pudimos cargar el catálogo"}</h2>
+                <p>{products.length ? "Estos son los últimos equipos que pudimos cargar." : "Revisa tu conexión e inténtalo de nuevo."}</p>
+                <button type="button" className="catalog-text-button" onClick={reloadProducts}>Reintentar</button>
+              </div>
+            )}
+            {isLoading ? (
+              <p className="catalog-state" role="status">Cargando catálogo de tecnología…</p>
+            ) : results.length > 0 ? (
+              <ul className="catalog-grid" aria-label="Equipos del catálogo" onClickCapture={rememberDetailOrigin}>
+                {results.map(({ product }) => (
+                  <li key={product.id}><ProductCard producto={product} variant="catalog" /></li>
+                ))}
+              </ul>
+            ) : (!error || products.length > 0) && (
+              <div className="catalog-state">
+                <h2>{hasActiveFilters ? "No se encontraron productos" : "Aún no hay equipos en el catálogo"}</h2>
+                {hasActiveFilters && (
+                  <>
+                    <p>Prueba con otro término o cambia los filtros de búsqueda.</p>
+                    <button type="button" className="catalog-text-button" onClick={resetFilters}>Ver todos los productos</button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
   );
-};
-
-export default Catalogo;
-
+}

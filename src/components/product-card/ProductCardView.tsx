@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
-import type { Product, ProductSpecs } from "../../types";
+import { Link } from "react-router-dom";
+import type { Product } from "../../types";
 import type { DerivadosPricing } from "./useProductPricing";
 import ProductBadges from "./ProductBadges";
 import PriceDisplay from "./PriceDisplay";
@@ -12,9 +13,10 @@ interface ProductCardViewProps {
   isPopular?: boolean;
   der: DerivadosPricing;
   onVerDetalles: () => void;
+  catalogLink?: { to: string; state: { from: string } };
 }
 
-const ProductCardView: React.FC<ProductCardViewProps> = ({ producto, isPopular = false, der, onVerDetalles }) => {
+const ProductCardView: React.FC<ProductCardViewProps> = ({ producto, isPopular = false, der, onVerDetalles, catalogLink }) => {
   const { nombre, imagen, marca } = producto;
   const [copied, setCopied] = useState(false);
 
@@ -72,15 +74,20 @@ const ProductCardView: React.FC<ProductCardViewProps> = ({ producto, isPopular =
   const hasAnySpec = Boolean(
     !isAccesorio && (specs.almacenamiento || specs.ram || specs.camara || specs.pantalla || specs.bateria)
   );
+  const capacity = [
+    specs.almacenamiento && (specs.almacenamiento >= 1024
+      ? `${specs.almacenamiento / 1024} TB`
+      : `${specs.almacenamiento} GB`),
+    specs.ram && `${specs.ram} GB RAM`,
+  ].filter(Boolean).join(" · ");
 
   return (
-    <div
-      className="product-card gio-product-card-v2 h-100 position-relative w-100"
-      onClick={onVerDetalles}
-      role="article"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+    <article
+      className={`product-card gio-product-card-v2 h-100 position-relative w-100${catalogLink ? " product-card-catalog" : ""}`}
+      onClick={catalogLink ? undefined : onVerDetalles}
+      tabIndex={catalogLink ? undefined : 0}
+      onKeyDown={catalogLink ? undefined : (e) => {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           onVerDetalles();
         }
@@ -135,12 +142,13 @@ const ProductCardView: React.FC<ProductCardViewProps> = ({ producto, isPopular =
 
       <div className="product-card-content product-card-body">
         <div className="product-card-header">
-          {marca && <span className="product-brand-tag">{marca}</span>}
+          {!catalogLink && marca && <span className="product-brand-tag">{marca}</span>}
           <h3 className="product-card-title product-title">{nombre}</h3>
         </div>
 
-        {/* ─── Chips de Specs Minimalistas con Micro-Iconos Vectoriales ─── */}
-        <div className="product-specs-rail">
+        {catalogLink ? (
+          capacity && <p className="catalog-card-capacity">{capacity}</p>
+        ) : <div className="product-specs-rail">
           {!isAccesorio && specs.almacenamiento && (
             <span className="spec-chip" title="Almacenamiento">
               <i className="bi bi-sd-card" aria-hidden="true"></i>
@@ -177,15 +185,18 @@ const ProductCardView: React.FC<ProductCardViewProps> = ({ producto, isPopular =
               <span>Garantía Oficial</span>
             </span>
           )}
-        </div>
+        </div>}
 
         {/* ─── Arquitectura de Precios Dual-Tier ─── */}
         <div className="product-card-pricing-wrapper price-display-container">
-          <PriceDisplay variant="card" der={der} />
+          <PriceDisplay variant={catalogLink ? "catalog" : "card"} der={der} />
         </div>
 
-        {/* ─── Pro CTA Button ─── */}
-        <button
+        {catalogLink ? (
+          <Link {...catalogLink} className="catalog-card-link" aria-label={`Ver producto: ${nombre}`}>
+            Ver producto
+          </Link>
+        ) : <button
           className="btn-card-action-pro product-cta-btn"
           onClick={(e) => {
             e.stopPropagation();
@@ -196,9 +207,9 @@ const ProductCardView: React.FC<ProductCardViewProps> = ({ producto, isPopular =
         >
           <span>Ver detalles</span>
           <i className="bi bi-arrow-right-short" aria-hidden="true"></i>
-        </button>
+        </button>}
       </div>
-    </div>
+    </article>
   );
 };
 

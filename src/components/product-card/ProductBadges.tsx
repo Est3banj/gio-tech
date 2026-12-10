@@ -23,7 +23,7 @@ const ProductBadges: React.FC<ProductBadgesProps> = ({
   badgeBg,
 }) => (
   <div className="gio-badge-container" aria-hidden={!showPromoBadge && !showNuevoBadge}>
-    <div className="gio-badge-wrapper" style={{ visibility: showNuevoBadge ? 'visible' : 'hidden' }}>
+    <div className="gio-badge-wrapper" aria-hidden={!showNuevoBadge} style={{ visibility: showNuevoBadge ? 'visible' : 'hidden' }}>
       <span
         className="gio-badge gio-badge-nuevo"
         style={{
@@ -36,7 +36,7 @@ const ProductBadges: React.FC<ProductBadgesProps> = ({
       </span>
     </div>
 
-    <div className="gio-badge-wrapper" style={{ visibility: showPromoBadge ? 'visible' : 'hidden' }}>
+    <div className="gio-badge-wrapper" aria-hidden={!showPromoBadge} style={{ visibility: showPromoBadge ? 'visible' : 'hidden' }}>
       <span
         className="gio-badge gio-badge-promo"
         style={{
