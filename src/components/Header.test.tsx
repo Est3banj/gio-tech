@@ -68,7 +68,7 @@ describe('Header Component & Top Trust Bar', () => {
     expect(screen.getAllByText(/Garantía Directa/i).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('renders dynamic address and store name from useConfig when available', () => {
+  it('renders the configured address and logo without repeating the store name as text', () => {
     const customConfig: StoreConfig = {
       nombre: 'Gio Tech Premium Store',
       logo: 'https://example.com/logo.png',
@@ -85,9 +85,10 @@ describe('Header Component & Top Trust Bar', () => {
 
     const addressElements = screen.getAllByText('Carrera 10 # 15-20, Puerto Asís');
     expect(addressElements.length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Gio Tech Premium Store')).toBeInTheDocument();
+    expect(screen.queryByText('Gio Tech Premium Store')).not.toBeInTheDocument();
     const logoImg = screen.getByAltText('Gio Tech Premium Store');
     expect(logoImg).toHaveAttribute('src', 'https://example.com/logo.png');
+    expect(screen.getByRole('link', { name: 'Gio Tech Premium Store' })).toHaveAttribute('href', '/');
   });
 
   it('contains proper accessibility attributes and trust bar structure', () => {
@@ -102,6 +103,7 @@ describe('Header Component & Top Trust Bar', () => {
     const trustBar = screen.getByRole('region', { name: /Información de confianza/i });
     expect(trustBar).toBeInTheDocument();
     expect(trustBar).toHaveClass('gio-top-trust-bar');
+    expect(screen.getByAltText('GIO TECH')).toHaveAttribute('src', '/giotech-favicon.png');
   });
 
   it('renders the continuous marquee track with trust pillars and separators', () => {

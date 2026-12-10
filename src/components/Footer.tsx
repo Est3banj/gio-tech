@@ -24,7 +24,7 @@ const Footer: React.FC = () => {
   const tiktokUrl = config?.redesSociales?.tiktok;
   const { label: businessAddress, mapsUrl } = resolveStoreLocation(config);
   const businessName = config?.nombre || 'GIO TECH';
-  const logoUrl = config?.logo || '/logo.png';
+  const logoUrl = config?.logo?.trim() || '/giotech-favicon.png';
   const currentYear = new Date().getFullYear();
 
   return (
@@ -36,14 +36,13 @@ const Footer: React.FC = () => {
         <Row className="gy-4 gx-lg-5 mb-4">
           {/* Columna 1: Marca */}
           <Col xs={12} md={4} className="footer-col footer-col-brand">
-            <Link to="/" className="footer-brand mb-2 d-inline-flex align-items-center gap-2 text-decoration-none">
+            <Link to="/" className="footer-brand mb-3">
               <img
                 src={toDisplayUrl(logoUrl)}
                 alt={businessName}
                 className="footer-brand-logo"
                 loading="lazy"
               />
-              <span className="footer-brand-title">{businessName}</span>
             </Link>
             <p className="footer-tagline mb-3">
               Tecnología, smartphones y servicio técnico especializado en Putumayo.

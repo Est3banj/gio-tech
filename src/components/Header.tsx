@@ -194,24 +194,13 @@ export default function Header({ cartEnabled = false }: { cartEnabled?: boolean 
       {/* ─── Main Navigation Row ─── */}
       <div className="gio-header-main">
         <div className="section-inner d-flex justify-content-between align-items-center">
-          <div className="header-brand d-flex align-items-center gap-2 gap-md-3">
-            {config?.logo && (
-              <Link to="/" className="d-flex align-items-center text-decoration-none">
-                <img
-                  src={toDisplayUrl(config.logo)}
-                  alt={config.nombre || "Logo"}
-                  className="gio-logo"
-                />
-              </Link>
-            )}
-            {config?.nombre && (
-              <Link to="/" className="text-decoration-none">
-                <span className="fw-bold header-title">
-                  {config.nombre}
-                </span>
-              </Link>
-            )}
-          </div>
+          <Link to="/" className="header-brand">
+            <img
+              src={toDisplayUrl(config?.logo?.trim() || "/giotech-favicon.png")}
+              alt={config?.nombre || "GIO TECH"}
+              className="gio-logo"
+            />
+          </Link>
 
           <nav className="header-nav-desktop d-none d-lg-flex mb-0 ms-auto me-3" aria-label="Navegación principal">
             <ul className="nav align-items-center mb-0">

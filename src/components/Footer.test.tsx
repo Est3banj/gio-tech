@@ -83,6 +83,9 @@ describe('Footer Component', () => {
     // Custom logo and address
     const logoImg = screen.getByAltText('Gio Tech Premium');
     expect(logoImg).toHaveAttribute('src', 'https://example.com/custom-logo.png');
+    const logoLink = screen.getByRole('link', { name: 'Gio Tech Premium' });
+    expect(logoLink).toHaveAttribute('href', '/');
+    expect(logoLink).toHaveTextContent(/^$/);
     expect(screen.getByText('Av. Siempre Viva 742, Bogotá')).toBeInTheDocument();
 
     // Custom phone and whatsapp

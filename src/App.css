@@ -532,10 +532,6 @@ a:focus-visible,
   min-width: 0;
 }
 
-.header-brand a {
-  min-width: 0;
-}
-
 .gio-logo {
   height: 44px;
   max-width: 100%;
@@ -546,16 +542,6 @@ a:focus-visible,
 
 .gio-header.scrolled .gio-logo {
   height: 38px;
-}
-
-.header-title {
-  display: block;
-  overflow: hidden;
-  color: var(--text-primary);
-  font-size: 1.25rem;
-  letter-spacing: -0.02em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ─── Navigation Links (Desktop) ────────────────────────── */
@@ -760,10 +746,6 @@ a:focus-visible,
   .gio-header.scrolled .gio-logo {
     height: 34px;
   }
-
-  .header-title {
-    font-size: 1.0625rem;
-  }
 }
 
 /* ─── Typography & Helpers ───────────────────────────────── */
@@ -791,12 +773,12 @@ a:focus-visible,
 
 /* ─── Pie de tienda: paleta oscura fija ── */
 .gio-footer {
-  --bg-card: #171B25;
-  --bg-hover: #202633;
-  --border-color: #353D4C;
+  --bg-card: #151515;
+  --bg-hover: #222222;
+  --border-color: #3B3B3B;
   --text-primary: #FFFFFF;
-  --text-secondary: #E0E5EE;
-  --text-muted: #B4BECE;
+  --text-secondary: #E5E5E5;
+  --text-muted: #BDBDBD;
   --footer-accent: #FF91A3;
   --footer-green: #65DF97;
   --text-link: var(--footer-accent);
@@ -828,14 +810,16 @@ a:focus-visible,
 .footer-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  text-decoration: none;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--text-primary);
 }
 
 .footer-brand-logo {
   height: 36px;
   width: auto;
-  max-width: 120px;
+  max-width: min(100%, 11rem);
   object-fit: contain;
   transition: opacity var(--trans-base);
 }
@@ -844,13 +828,6 @@ a:focus-visible,
   .footer-brand:hover .footer-brand-logo {
     opacity: 0.85;
   }
-}
-
-.footer-brand-title {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
 }
 
 .footer-tagline {
@@ -903,7 +880,7 @@ a:focus-visible,
   .footer-social-badge.social-whatsapp:hover {
     background: #25d366;
     border-color: #25d366;
-    color: #171B25;
+    color: var(--bg-card);
   }
 }
 
